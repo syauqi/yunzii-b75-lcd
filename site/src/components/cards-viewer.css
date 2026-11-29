@@ -1,0 +1,182 @@
+/* The cards frame: one window across the page's column, the list of ten on
+   the left and the open card on the right. */
+
+.cv.tw {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, rgb(255 255 255 / 0.14));
+  border-radius: var(--r-lg, 20px);
+  background: var(--p-surface, #17181b);
+  color: var(--p-ink, #f1f1f3);
+  font-family: var(--font-text, system-ui, sans-serif);
+}
+
+.cv .cv__list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 16px;
+  border-right: 1px solid var(--line, rgb(255 255 255 / 0.14));
+  border-radius: 0;
+  background: none;
+}
+
+.cv .cv__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  max-height: 44px;
+  flex: 1 1 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm, 8px);
+  background: none;
+  box-shadow: none;
+  color: var(--p-muted, #88888a);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.cv .cv__row::after {
+  content: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cv .cv__row:hover {
+    color: var(--p-ink, #f1f1f3);
+  }
+}
+
+.cv .cv__row[data-active] {
+  background: color-mix(in srgb, var(--p-ink, #fff) 9%, transparent);
+  color: var(--p-ink, #f1f1f3);
+}
+
+.cv .cv__row:focus-visible {
+  outline: 2px solid var(--p-action, #f7931a);
+  outline-offset: -2px;
+}
+
+.cv__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.cv__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cv .cv__badge {
+  flex: none;
+  height: 22px;
+  border-color: var(--line, rgb(255 255 255 / 0.2));
+  color: var(--p-muted, #88888a);
+  font-size: 13px;
+}
+
+.cv .cv__open {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px 32px 32px;
+  font-size: 16px;
+}
+
+.cv .cv__open[hidden] {
+  display: none;
+}
+
+.cv__caption {
+  margin: 0;
+  min-height: 48px;
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--p-ink, #f1f1f3);
+}
+
+.cv__caption b {
+  font-weight: 500;
+}
+
+/* The card takes the pane's width, or less when the pane is short, so the
+   whole 5:3 picture always shows. */
+.cv .cv__card {
+  width: min(100%, (100cqh - 124px) * 5 / 3);
+  border-radius: var(--r-md, 12px);
+}
+
+.cv .cv__open {
+  container-type: size;
+}
+
+@media (max-width: 1023px) {
+  .cv .cv__row {
+    flex: none;
+    height: 44px;
+    max-height: none;
+  }
+
+  .cv.tw {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .cv .cv__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 8px;
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line, rgb(255 255 255 / 0.14));
+  }
+
+  .cv .cv__open {
+    container-type: inline-size;
+    padding: 20px;
+  }
+
+  .cv .cv__card {
+    width: 100%;
+  }
+}
+
+@media (max-width: 639px) {
+  .cv .cv__row {
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 15px;
+  }
+
+  .cv .cv__badge {
+    display: none;
+  }
+
+  .cv .cv__open {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .cv__caption {
+    min-height: 72px;
+  }
+}

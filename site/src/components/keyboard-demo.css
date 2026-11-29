@@ -1,0 +1,394 @@
+/* The hero picture: the keyboard's top-right corner and the hotkey panel.
+   .kbd fills the hero's art frame and is a size container, so every length
+   in the keyboard is in cqw of the frame's width and the drawing stays sharp
+   at any size. The frame's height changes with the screen, so the rows run
+   off its foot under a fade. */
+
+.kbd {
+  --u: 30cqw;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: inherit;
+  /* The lit ground: one soft light in the colour of the card on screen. */
+  background:
+    radial-gradient(72cqw 60cqw at 58% 26cqw, rgb(var(--glow) / 0.16), rgb(var(--glow) / 0) 72%),
+    linear-gradient(180deg, #16171b 0%, #0f1013 55%, #0c0c0e 100%);
+  transition: background-color 400ms ease;
+}
+
+.kbd__shot {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30cqw), transparent 100%),
+    linear-gradient(to right, transparent 0, #000 13cqw);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30cqw), transparent 100%),
+    linear-gradient(to right, transparent 0, #000 13cqw);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* The case: anodised aluminium, lit from above. Only its top-right corner is
+   in the picture. */
+.kbd__case {
+  position: absolute;
+  top: 9cqw;
+  right: 5cqw;
+  width: 150cqw;
+  height: 190cqw;
+  border-radius: 0 6cqw 0 0;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.07) 0, rgb(255 255 255 / 0) 2.2cqw),
+    linear-gradient(180deg, #26272c 0%, #1b1c20 30%, #141518 100%);
+  box-shadow:
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.16),
+    inset -0.16cqw 0 0 rgb(255 255 255 / 0.07),
+    0 0 0 0.16cqw rgb(0 0 0 / 0.8),
+    0 3cqw 6cqw rgb(0 0 0 / 0.5);
+}
+
+/* The plate the switches sit in. */
+.kbd__case::before {
+  content: '';
+  position: absolute;
+  inset: 1.8cqw 1.8cqw 0 0;
+  border-radius: 0 4.4cqw 0 0;
+  background: linear-gradient(180deg, #08090b 0%, #0b0c0f 100%);
+  box-shadow:
+    inset 0 0.5cqw 1.2cqw rgb(0 0 0 / 0.85),
+    0 0.16cqw 0 rgb(255 255 255 / 0.06);
+}
+
+/* A keycap: the skirt falls away below the face, the face is dished and
+   catches light on its top edge. */
+.kbd__key {
+  position: absolute;
+  height: var(--u);
+  border-radius: 2.6cqw;
+  background:
+    linear-gradient(180deg, #34353c 0%, #26272d 46%, #18191d 100%);
+  box-shadow:
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.1),
+    inset 0 -0.5cqw 0.8cqw rgb(0 0 0 / 0.5),
+    0 0.6cqw 0 #060607,
+    0 1.2cqw 1.6cqw rgb(0 0 0 / 0.65);
+}
+
+.kbd__key::before {
+  content: '';
+  position: absolute;
+  inset: 1.1cqw 2.1cqw 4cqw;
+  border-radius: 2cqw;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 70%),
+    linear-gradient(180deg, #3d3e46 0%, #32333a 100%);
+  box-shadow:
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.14),
+    inset 0 -0.9cqw 1.4cqw rgb(0 0 0 / 0.22),
+    0 0.4cqw 0.7cqw rgb(0 0 0 / 0.5);
+}
+
+.kbd__key span {
+  position: absolute;
+  top: 3.3cqw;
+  left: 4.4cqw;
+  font: 500 2.7cqw/1 var(--font-text, system-ui, sans-serif);
+  letter-spacing: 0.01em;
+  color: #b9bac3;
+}
+
+/* The screen module: a black bezel, the glass inset in it, a thin lit lip. */
+.kbd__screen {
+  position: absolute;
+  top: 3.5cqw;
+  right: 35.5cqw;
+  width: 51cqw;
+  height: var(--u);
+  border-radius: 2.6cqw;
+  background: linear-gradient(180deg, #0c0c0f 0%, #050506 100%);
+  box-shadow:
+    inset 0 0 0 0.16cqw rgb(255 255 255 / 0.09),
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.14),
+    0 0.6cqw 0 #060607,
+    0 0 5cqw rgb(var(--glow) / 0.22),
+    0 1.2cqw 1.6cqw rgb(0 0 0 / 0.65);
+}
+
+.kbd__glass {
+  position: absolute;
+  inset: 1.4cqw 2.9cqw;
+  overflow: hidden;
+  border-radius: 0.9cqw;
+  background: #000;
+}
+
+.kbd__glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0) 34%);
+  pointer-events: none;
+}
+
+.kbd__own {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #08090b;
+  font: 500 2.6cqw/1 var(--font-mono, ui-monospace, monospace);
+  color: #8a8b93;
+}
+
+/* The knob: a knurled ring round a brushed cap, with a position mark. */
+.kbd__knob {
+  position: absolute;
+  top: 3.5cqw;
+  right: 3.5cqw;
+  display: grid;
+  place-items: center;
+  width: var(--u);
+  height: var(--u);
+}
+
+.kbd__knob-cap {
+  position: relative;
+  width: 24cqw;
+  height: 24cqw;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, #3a3b42 0deg 2deg, #1c1d21 2deg 4deg);
+  box-shadow:
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.18),
+    0 0 0 0.16cqw rgb(0 0 0 / 0.85),
+    0 1.6cqw 2.4cqw rgb(0 0 0 / 0.75);
+}
+
+.kbd__knob-cap::before {
+  content: '';
+  position: absolute;
+  inset: 2.2cqw;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 210deg, #45464e, #25262b 18%, #3c3d44 36%, #202125 54%, #47484f 74%, #27282d 88%, #45464e);
+  box-shadow:
+    inset 0 0.16cqw 0 rgb(255 255 255 / 0.16),
+    inset 0 -0.6cqw 1.2cqw rgb(0 0 0 / 0.35),
+    0 0 0 0.16cqw rgb(0 0 0 / 0.6);
+}
+
+.kbd__knob-cap::after {
+  content: '';
+  position: absolute;
+  top: 4cqw;
+  left: 50%;
+  width: 0.6cqw;
+  height: 2.6cqw;
+  margin-left: -0.3cqw;
+  border-radius: 0.3cqw;
+  background: #8b8c95;
+}
+
+/* The hotkey panel: the small card over the picture's lower left. Its sizes
+   are in px: it is page interface, not part of the drawing. */
+.kbd__panel {
+  position: absolute;
+  bottom: 32px;
+  left: 32px;
+  z-index: 2;
+  display: grid;
+  gap: 14px;
+  width: 300px;
+  padding: 16px;
+  border-radius: var(--r-md, 12px);
+  background: var(--p-surface, #17181b);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--p-ink, #fff) 12%, transparent),
+    0 18px 40px -16px rgb(0 0 0 / 0.8);
+  color: var(--p-ink, #f1f1f3);
+  font-family: var(--font-text, system-ui, sans-serif);
+}
+
+.kbd__status {
+  display: grid;
+  gap: 4px;
+  min-height: 42px;
+}
+
+.kbd__title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.kbd__why {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--p-muted, #88888a);
+}
+
+.kbd__keys {
+  display: flex;
+  gap: 6px;
+}
+
+.kbd__cap {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  height: 38px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3a3b42 0%, #2b2c32 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 -2px 0 rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(0 0 0 / 0.6);
+  color: #ececf0;
+  font: 500 13px/1 var(--font-text, system-ui, sans-serif);
+  transition: transform 120ms var(--ease-out-strong, ease-out), box-shadow 120ms var(--ease-out-strong, ease-out);
+}
+
+.kbd__cap svg {
+  width: 16px;
+  height: 16px;
+}
+
+.kbd__cap--mod {
+  flex: 1.2 1 0;
+  color: #a9aab3;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.kbd__cap:hover {
+    background: linear-gradient(180deg, #45464e 0%, #33343b 100%);
+  }
+}
+
+button.kbd__cap:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+button.kbd__cap:focus-visible {
+  outline: 2px solid var(--p-action, #f7931a);
+  outline-offset: 2px;
+}
+
+button.kbd__cap[aria-pressed='true'] {
+  background: var(--p-action, #f7931a);
+  color: var(--p-action-ink, #0c0c0e);
+}
+
+.kbd__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kbd .kbd__action {
+  height: 36px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-ink, #fff) 34%, transparent);
+  background: none;
+  color: var(--p-ink, #f1f1f3);
+  font-size: 14px;
+}
+
+.kbd .kbd__action--icon {
+  width: 36px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kbd .kbd__action:hover {
+    background: color-mix(in srgb, var(--p-ink, #fff) 10%, transparent);
+  }
+}
+
+.kbd .kbd__action:active {
+  transform: scale(0.97);
+}
+
+.kbd__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 640 to 1023: the frame is wide and short, so the panel lies along its foot
+   as one row and stays clear of the screen. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .kbd__panel {
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    grid-template-columns: minmax(0, 1fr) 300px auto;
+    align-items: center;
+    gap: 16px;
+    width: auto;
+    padding: 12px 16px;
+  }
+
+  .kbd__status {
+    min-height: 0;
+  }
+}
+
+/* A phone: the frame is wide and short, so the panel becomes one row of
+   keys along its foot, each a full 44px target. */
+@media (max-width: 639px) {
+  .kbd__case {
+    top: 6cqw;
+  }
+
+  .kbd__shot {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34cqw), transparent calc(100% - 8cqw)),
+      linear-gradient(to right, transparent 0, #000 10cqw);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 34cqw), transparent calc(100% - 8cqw)),
+      linear-gradient(to right, transparent 0, #000 10cqw);
+  }
+
+  .kbd__panel {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    width: auto;
+    padding: 6px;
+  }
+
+  .kbd__status,
+  .kbd__cap--mod {
+    display: none;
+  }
+
+  .kbd__keys {
+    flex: 4 1 0;
+  }
+
+  .kbd__cap {
+    height: 44px;
+  }
+
+  .kbd__actions {
+    flex: 2 1 0;
+    gap: 6px;
+  }
+
+  .kbd__actions .kbd__action {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    font-size: 0;
+    gap: 0;
+  }
+}

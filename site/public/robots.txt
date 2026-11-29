@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://syauqi.github.io/yunzii-b75-lcd/sitemap-index.xml

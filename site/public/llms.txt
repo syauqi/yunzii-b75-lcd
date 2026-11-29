@@ -1,0 +1,103 @@
+# yunzii-b75-lcd
+
+> An open source Python tool for Windows that puts live information on the built-in 160x96 colour screen of the YUNZII B75 PRO MAX mechanical keyboard, over USB (raw HID). MIT licensed. Unofficial: not affiliated with or endorsed by YUNZII.
+
+- Site: https://syauqi.github.io/yunzii-b75-lcd/
+- Source: https://github.com/syauqi/yunzii-b75-lcd
+- Protocol notes: https://github.com/syauqi/yunzii-b75-lcd/blob/main/PROTOCOL.md
+
+## What it shows
+
+Each item is a card, a 160x96 picture drawn on the PC and stored on the keyboard.
+
+- Now playing: Spotify, YouTube and anything else that uses Windows media controls, with cover art.
+- Weather: city, temperature and conditions.
+- Crypto price: a price with its 24-hour line.
+- Prayer time: the next prayer and when it starts.
+- Football: next match, live score, then full time.
+- Claude Code status: "Needs input" and "Done", sent by hooks.
+- WhatsApp: a message from one chosen contact, read from Windows' own notifications. It stays on the PC. Untested.
+- Steam: the game that is running. Untested.
+- Alerts: anything sent from the command line.
+- Daily picture: a different picture each day.
+
+There are 8 interchangeable card themes, set in config.json: A Poster, B Split, C Pixel, D Terminal, E Big type, F Glass, G E-ink, H Neon.
+
+## How it works
+
+- Raw HID: it talks to the keyboard's vendor HID interface (usage page 0xFF60), the same protocol family as the YUNZII AL80. Three opcodes: 0x40 announce, 0x41 data, 0x42 finish. A picture is 160x96 RGB565, 30,720 bytes, and takes about 1.5 seconds to upload.
+- Deck mode: each card is stored in one of the keyboard's picture slots. Switching between stored cards is a page-toggle command that uploads nothing, so the rotation every 30 seconds and hotkey flips cost no flash writes. A card is uploaded again only when its content changed.
+- Priority: pinned card, then alerts, WhatsApp and Claude Code, then the card picked by hotkey, then music or a running game, then rotation.
+- Global hotkeys: Ctrl+Alt+Right next card, Ctrl+Alt+Left previous card, Ctrl+Alt+Down pin, Ctrl+Alt+Up switch the keyboard between pictures, its GIF page and its clock.
+
+## Safety
+
+- Only three opcodes are ever sent, checked against an allow-list.
+- Bootloader and firmware opcodes 0xB0 to 0xB7 are blocked in the one function that writes to the device.
+- It never flashes firmware and never touches the keymap.
+- The default mode is a dry run. `--write` is needed to send anything.
+- Uploads are capped at 200 a day, because each picture upload is a flash write and the flash endurance is unknown.
+
+## Known limits
+
+- Tested on one B75 PRO MAX (USB ID 28E9:31C8).
+- Flash wear is unknown.
+- The WhatsApp and Steam cards are untested.
+- Windows only.
+- Wired only.
+- It uses free public data endpoints, and those can change.
+
+## Requirements
+
+- Windows 10 or 11
+- Python 3.12 or newer
+- The keyboard on its USB cable. The screen channel does not exist over 2.4G or Bluetooth.
+- The YUNZII web configurator tab closed. Only one program at a time can hold the interface.
+
+## Install
+
+```
+git clone https://github.com/syauqi/yunzii-b75-lcd
+cd yunzii-b75-lcd
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m b75lcd info
+.venv\Scripts\python -m b75lcd preview
+.venv\Scripts\python -m b75lcd --write daemon
+```
+
+`info` finds the keyboard and is read-only. `preview` renders the cards to PNG and sends nothing. `--write daemon` starts it.
+
+## FAQ
+
+### Does it work when the keyboard is wireless?
+
+No. The screen channel only exists on the USB cable, so the keyboard has to stay plugged in. Over 2.4G or Bluetooth the keyboard does not expose it.
+
+### Will it damage my keyboard?
+
+The risky operations are blocked: it refuses bootloader and firmware opcodes and never flashes firmware or touches the keymap. Flash wear from picture uploads is unknown, so uploads are capped at 200 a day and deck mode avoids most of them.
+
+### Which keyboards work?
+
+It has been tested on the B75 PRO MAX only. Sibling YUNZII boards with a screen use the same protocol family and may work, but they are untested.
+
+### Does it need the YUNZII app?
+
+No. It talks to the keyboard directly. Close the YUNZII web configurator tab while it runs, because only one program at a time can hold the interface.
+
+### Does the tool send my data anywhere?
+
+No. There is no account and no telemetry. It only fetches weather, prices, prayer times and scores from public APIs. WhatsApp text is read locally and only drawn on the keyboard.
+
+### Can I make my own card or theme?
+
+Yes. A card is a small Python function that returns a Spec. A theme is a function that draws a 160x96 image with Pillow.
+
+### Does the tool run on macOS or Linux?
+
+Windows only for now. The protocol notes are in PROTOCOL.md for anyone who wants to port it.
+
+## Credits
+
+Protocol groundwork by snackdriven/al80-lcd (https://github.com/snackdriven/al80-lcd) and snokatt/yunlcd (https://codeberg.org/snokatt/yunlcd).
