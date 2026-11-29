@@ -1,0 +1,196 @@
+# yunzii-b75-lcd
+
+Put live information on the small screen of a YUNZII B75 PRO MAX keyboard: the song that is playing, the weather, a price, a message, whatever you want to glance at without leaving what you are doing.
+
+It is a Python program for Windows. It talks to the keyboard over USB and draws 160x96 cards on the built-in screen. The YUNZII app is not involved.
+
+![Ten sample cards: now playing, weather, Bitcoin price, prayer time, football fixture, Claude Code status, WhatsApp message, Steam game, alert, daily picture](docs/cards.png)
+
+Website: https://syauqi.github.io/yunzii-b75-lcd/
+
+This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
+
+## What it shows
+
+| Card | Where the data comes from |
+|---|---|
+| Now playing | Windows media controls, so Spotify, YouTube in a browser and most players work, with cover art |
+| Weather | Open-Meteo, for the coordinates in your config |
+| Crypto price | CoinGecko, any coin and currency, with a 24 hour line |
+| Next prayer | Aladhan, for your coordinates |
+| Football | ESPN public scoreboard: next match, live score, full time |
+| Claude Code | A hook writes "Needs input" or "Done" when a long turn ends |
+| WhatsApp | Windows' own notification store, filtered to one contact you name |
+| Steam | The game that is running, with its banner from the local Steam cache |
+| Alert | Anything you send from the command line |
+| Daily picture | One image a day from your `art/` folder |
+
+Alerts, WhatsApp and Claude Code take over the screen when they fire. Music and a running game come next. When nothing is happening the screen rotates through the cards listed in your config.
+
+## Requirements
+
+- YUNZII B75 PRO MAX connected with the USB cable. The screen cannot be reached over 2.4G or Bluetooth.
+- Windows 10 or 11.
+- Python 3.12 or newer.
+- The YUNZII web configurator closed. Only one program can hold the screen interface at a time.
+
+## Install
+
+```powershell
+git clone https://github.com/syauqi/yunzii-b75-lcd
+cd yunzii-b75-lcd
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Check that the keyboard is found. This only reads:
+
+```powershell
+.venv\Scripts\python -m b75lcd info
+```
+
+Render the cards to PNG files without sending anything, to see what you would get:
+
+```powershell
+.venv\Scripts\python -m b75lcd preview
+```
+
+The first run creates `config.json` from `config.example.json`. Open it and set your city, coin and team.
+
+## Run it
+
+```powershell
+.venv\Scripts\python -m b75lcd --write daemon
+```
+
+Every command is a dry run unless you add `--write`. Without it the daemon only logs what it would do and saves a preview image.
+
+The first start deletes the pictures stored on the keyboard, because it needs to know what is in each slot. Your GIF is left alone.
+
+| Command | What it does |
+|---|---|
+| `info` | Lists the screen interface. Read only. |
+| `preview` | Renders every card that has data to `state/`. |
+| `daemon` | Keeps the screen updated. |
+| `stop` | Stops a daemon that was started without a window. |
+| `alert "text" --ttl 300` | Shows an alert card for five minutes. |
+| `time` | Sets the clock on the keyboard's own home page. |
+| `page home` / `page gif` | Switches the keyboard's page. |
+| `image file.png` | Uploads one picture. |
+
+To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:startup`) that runs `.venv\Scripts\pythonw.exe -m b75lcd --write daemon` with the project folder as its working directory. The log goes to `state/daemon.log`.
+
+## Hotkeys
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Alt+Right` | Next card |
+| `Ctrl+Alt+Left` | Previous card |
+| `Ctrl+Alt+Down` | Pin the current card, press again to unpin |
+| `Ctrl+Alt+Up` | Switch the keyboard between your pictures, its GIF page and its clock |
+
+Picking a card by hand dismisses whatever alert was on screen. A new alert still interrupts.
+
+## Configuration
+
+`config.json` is yours and is not tracked by git.
+
+| Key | Meaning |
+|---|---|
+| `theme` | A letter from A to H, or a map such as `{"default": "A", "claude": "E"}` |
+| `location` | Name, latitude and longitude for weather and prayer times |
+| `crypto` | CoinGecko coin id, the symbol to print, and the currency |
+| `whatsapp.sender` | Contact name as it appears in the notification. Leave empty to turn the card off. |
+| `rotation` | Cards to cycle through when nothing else is showing |
+| `rotate_seconds` | How long each rotation card stays |
+| `refresh_minutes` | How often a rotation card may be uploaded again |
+| `push.daily_cap` | Most uploads per day |
+| `football` | ESPN league code and team id |
+| `backgrounds` | Optional picture behind a card, for example `{"rain": "art/rain.png"}` |
+| `ics` | Path or URL of a calendar feed. Recurring events are skipped. |
+
+There are eight themes. Each one can draw every card.
+
+![The same card drawn in eight themes: Poster, Split, Pixel, Terminal, Big type, Glass, E-ink, Neon](docs/themes.png)
+
+Card text uses Segoe UI and the other fonts that ship with Windows. If Font Awesome 6 Free happens to be installed for your user, the cards get icons. Without it they get a coloured dot.
+
+## How it works
+
+The keyboard exposes a vendor HID interface (usage page `0xFF60`). Three opcodes are enough to drive the screen: `0x40` announces a command, `0x41` carries data, `0x42` finishes. A picture is 30,720 bytes of RGB565 and takes about 1.5 seconds to send. The details, and which parts were measured on the device, are in [PROTOCOL.md](PROTOCOL.md).
+
+Uploading a picture writes to flash inside the display module, and nobody outside YUNZII knows how many writes that flash survives. So the program avoids uploads where it can. The keyboard keeps a list of pictures and can step through them with a single command that uploads nothing. Each card gets a slot in that list. Rotating, flipping with the hotkeys and returning from an alert are all steps through the list. A card is uploaded again only when its content has changed, and a daily cap sits on top of that.
+
+## Safety
+
+- The program sends three opcodes and refuses everything else. The bootloader and firmware opcodes `0xB0` to `0xB7` are blocked a second time inside the only function that writes to the device.
+- It never flashes firmware and never touches the keymap, lighting or macros.
+- Nothing is sent unless you pass `--write`.
+- Uploads are capped per day (200 by default), with the last few reserved for alerts.
+
+You use this at your own risk. It worked on my keyboard. I cannot promise it will on yours.
+
+## What is not tested
+
+- One keyboard only: a B75 PRO MAX with USB ID `28E9:31C8`.
+- The WhatsApp and Steam cards have never seen real data. The live score path of the football card has not been through a real match.
+- What the keyboard shows after the last picture in its list is deleted is a guess. If the guess is wrong you see the wrong card until the next upload.
+- Nobody has run it for weeks yet.
+- The data comes from free public endpoints. They can change or rate limit. When that happens the card keeps its last value.
+
+## Adding a card or a theme
+
+A card is a function in `b75lcd/providers.py` that returns a `Spec` (label, main text, second line, accent colour, optional image) or `None` when it has nothing to show. Add it to `PROVIDERS` and to `rotation` in your config.
+
+A theme is a function in `b75lcd/themes.py` that takes a `Spec` and returns a 160x96 Pillow image. Add it to `THEMES`. `python design_lab/lab.py` renders every card in every theme so you can compare them.
+
+## Claude Code status
+
+Add this to the `hooks` section of `~/.claude/settings.json`, once each under `UserPromptSubmit`, `Notification` and `Stop`, with your own path:
+
+```json
+{
+  "hooks": [
+    {
+      "type": "command",
+      "command": "\"C:/path/to/yunzii-b75-lcd/.venv/Scripts/python.exe\" \"C:/path/to/yunzii-b75-lcd/hooks/claude_status.py\"",
+      "timeout": 5,
+      "async": true
+    }
+  ]
+}
+```
+
+## FAQ
+
+**Does it work over 2.4G or Bluetooth?**
+No. The screen interface only exists on the USB cable.
+
+**Can it damage the keyboard?**
+The opcodes that could are blocked, and it never writes firmware. The open question is flash wear from picture uploads, which is why uploads are capped and most card changes do not upload anything.
+
+**Which keyboards does it support?**
+The B75 PRO MAX is the only one tested. Other YUNZII boards with a screen, such as the AL80, use the same protocol family, so they may work after changing the product ID and screen size in `b75lcd/protocol.py`. That is untested.
+
+**Do I need the YUNZII software?**
+No. Close the web configurator while this runs, because both want the same interface.
+
+**Does it send my data anywhere?**
+There is no account and no telemetry. It asks public APIs for weather, a price, prayer times and scores. WhatsApp text is read from your own PC and drawn on the keyboard, nowhere else.
+
+**Does it run on macOS or Linux?**
+Not yet. Media detection, hotkeys and notifications use Windows APIs. The protocol part is plain HID and is written up in PROTOCOL.md for anyone who wants to port it.
+
+**The screen shows the wrong card.**
+Pressing the picture key on the keyboard yourself moves its list without the program knowing. It corrects itself at the next upload, or restart the daemon.
+
+## Credits
+
+The protocol work started from two projects on the YUNZII AL80:
+
+- [snackdriven/al80-lcd](https://github.com/snackdriven/al80-lcd), a detailed reverse-engineering log
+- [snokatt/yunlcd](https://codeberg.org/snokatt/yunlcd), a Python CLI and a short protocol description
+
+## License
+
+[MIT](LICENSE)
