@@ -264,7 +264,142 @@ kbd svg,
 
 .bento {
   container: bento / inline-size;
-  padding: 18px 0 0;
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  padding-top: 112px;
+}
+@media (max-width: 760px) {
+  .section { padding-top: 80px; }
+}
+.section__head {
+  max-width: 640px;
+  margin-bottom: 32px;
+}
+.section__head h2,
+.split__text h2 {
+  margin: 0;
+  font-size: clamp(26px, 1vw + 20px, 34px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.section__head p {
+  margin: 10px 0 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fx-ink-3);
+  text-wrap: pretty;
+}
+
+/* A white frame holding one picture on a tinted panel, with no copy of its
+   own: the section around it does the talking. */
+.frame {
+  --wash: var(--hue-blue);
+  --wash-2: var(--hue-sky);
+  min-width: 0;
+  padding: 8px;
+  border-radius: 28px;
+  background: var(--fx-frame);
+  box-shadow: var(--fx-shadow);
+  overflow: clip;
+}
+
+/* Text beside a framed picture. --flip puts the picture first on wide
+   screens; on phones the text always reads first. */
+.split {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+}
+.split + .split { margin-top: 72px; }
+@media (min-width: 960px) {
+  .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
+  .split--flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .split--flip > .split__text { order: 2; }
+}
+.split__text { min-width: 0; }
+.split__text h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.split__lede {
+  margin: 10px 0 0;
+  max-width: 48ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fx-ink-3);
+  text-wrap: pretty;
+}
+
+.rows {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--fx-line-2);
+  font-size: 14.5px;
+}
+.rows li:last-child { border-bottom: 1px solid var(--fx-line-2); }
+.rows li > span:first-child { color: var(--fx-ink-3); }
+.rows li > span:last-child { font-weight: 500; text-align: right; }
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 20px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--fx-accent-text);
+  text-decoration: none;
+}
+.text-link svg { width: 14px; height: 14px; transition: transform 200ms var(--fx-ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover svg { transform: translate(1px, -1px); }
+}
+
+/* The themes as an open gallery on the canvas, no frames. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 16px;
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; }
+}
+.gallery__item { margin: 0; min-width: 0; }
+.gallery__item figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gallery__item figcaption b { font-weight: 600; }
+.gallery__item figcaption .mono {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--fx-ink-3);
+}
+.gallery__look {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--fx-ink-3);
+  text-wrap: pretty;
 }
 .bento__grid {
   display: grid;
@@ -337,7 +472,8 @@ kbd svg,
 
 /* The picture's ground: the tile's hue mixed into white with two soft
    blooms, inset 8px from the frame. It clips what runs off its edge. */
-.tile__panel {
+.tile__panel,
+.panel {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -353,8 +489,10 @@ kbd svg,
     color-mix(in oklab, var(--wash) 6%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 7%, transparent);
 }
+.panel { margin: 0; min-height: 0; }
 @media (max-width: 560px) {
-  .tile__panel { padding: 16px 16px 0; }
+  .tile__panel,
+  .panel { padding: 16px 16px 0; }
   .tile__copy { padding: 16px 20px 22px; }
 }
 
@@ -365,7 +503,8 @@ kbd svg,
   box-shadow: var(--fx-shadow-float);
   border-radius: 16px;
 }
-.tile__panel > .float {
+.tile__panel > .float,
+.panel > .float {
   flex: 1 0 auto;
   margin-bottom: -20px;
   padding-bottom: 36px;
@@ -419,28 +558,28 @@ kbd svg,
 
 /* ---------- Hero ---------- */
 
-.tile--hero {
+.hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  padding-top: 40px;
 }
-.hero__copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 32px 28px 28px;
+@media (min-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; padding-top: 56px; }
 }
+.hero__copy { min-width: 0; }
 .hero__copy h1 {
   margin: 0;
-  font-size: clamp(28px, 1.6vw + 18px, 38px);
-  line-height: 1.12;
+  font-size: clamp(30px, 1.4vw + 22px, 42px);
+  line-height: 1.1;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.032em;
   text-wrap: balance;
 }
 .hero__lede {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   max-width: 46ch;
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1.55;
   color: var(--fx-ink-2);
   text-wrap: pretty;
@@ -449,14 +588,15 @@ kbd svg,
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 26px;
 }
 .hero__facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 28px 0 0;
+  max-width: 420px;
+  margin: 32px 0 0;
   padding: 16px 0 0;
-  border-top: 1px solid var(--fx-line);
+  border-top: 1px solid var(--fx-line-2);
 }
 .hero__facts div { min-width: 0; }
 .hero__facts dt {
@@ -473,18 +613,6 @@ kbd svg,
   margin: 18px 0 0;
   font-size: 12.5px;
   color: var(--fx-ink-3);
-}
-.tile--hero .tile__panel {
-  margin: 0 8px 8px;
-  padding-bottom: 0;
-}
-@container bento (min-width: 896px) {
-  .tile--hero {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    min-height: 600px;
-  }
-  .hero__copy { padding: 40px 36px 36px 40px; }
-  .tile--hero .tile__panel { margin: 8px 8px 8px 0; }
 }
 
 /* ---------- Deck tile ---------- */
@@ -545,32 +673,6 @@ kbd svg,
   height: 9px;
   border-radius: 3px;
   box-shadow: 0 0 0 1.5px var(--fx-accent);
-}
-
-/* ---------- Themes tile ---------- */
-
-.themes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 14px;
-  padding: 18px;
-  container: themes / inline-size;
-}
-@container bento (min-width: 600px) {
-  .themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-.theme__name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-.theme__name span {
-  font-size: 11.5px;
-  font-weight: 400;
-  color: var(--fx-ink-3);
 }
 
 /* ---------- Stat tile ---------- */
@@ -738,10 +840,9 @@ kbd svg,
   color: var(--fx-ink-3);
 }
 .guard__hex {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
   margin-top: 8px !important;
+  line-height: 1.8;
+  word-spacing: 2px;
   font-size: 13px !important;
   color: var(--fx-ink-2) !important;
 }
@@ -753,39 +854,6 @@ kbd svg,
   background: color-mix(in oklab, var(--hue-blue) 14%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-blue) 22%, transparent);
 }
-
-/* ---------- Tested hardware tile ---------- */
-
-.idcard {
-  padding: 18px;
-}
-.idcard__label {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fx-ink-3);
-}
-.idcard__id {
-  margin: 4px 0 0;
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.idcard__rows {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.idcard__rows li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid var(--fx-line);
-  font-size: 13.5px;
-}
-.idcard__rows li > span:first-child { color: var(--fx-ink-3); }
-.idcard__rows li > span:last-child { font-weight: 500; text-align: right; }
 
 /* ---------- Hotkeys tile ---------- */
 
@@ -818,24 +886,9 @@ kbd svg,
 
 /* ---------- Questions ---------- */
 
-.faq {
-  padding: 72px 0 24px;
-}
 .faq__grid {
   display: grid;
-  gap: 24px;
-}
-.faq h2 {
-  margin: 0;
-  font-size: 28px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.faq__intro {
-  margin: 8px 0 0;
-  font-size: 14.5px;
-  color: var(--fx-ink-3);
+  gap: 8px;
 }
 .faq__list {
   display: grid;
@@ -861,6 +914,7 @@ kbd svg,
 }
 @media (min-width: 900px) {
   .faq__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 40px; }
+  .faq .section__head { margin-bottom: 0; }
   .faq__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

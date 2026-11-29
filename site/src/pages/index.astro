@@ -5,11 +5,12 @@ import CardsViewer from "@/components/CardsViewer"
 import InstallCommands from "@/components/InstallCommands"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
-import { cardById, faqs, hotkeys, priority, site, themes, type CardId } from "@/data/site"
+import { cardById, faqs, hotkeys, priority, requirements, site, themes, type CardId } from "@/data/site"
 
 const nav = [
   { href: "#cards", label: "Cards" },
   { href: "#themes", label: "Themes" },
+  { href: "#how", label: "How it works" },
   { href: "#install", label: "Install" },
   { href: "#safety", label: "Safety" },
   { href: "#questions", label: "Questions" },
@@ -47,6 +48,15 @@ const guard = [
   { name: "Upload cap", detail: "200 picture uploads a day", chip: "Limit", hue: "orange" },
 ]
 
+const tested = [
+  { name: "USB ID", value: "28E9:31C8", mono: true },
+  { name: "Keyboard", value: "YUNZII B75 PRO MAX" },
+  { name: "Connection", value: "USB cable only" },
+  { name: "System", value: "Windows 10 or 11" },
+  { name: "WhatsApp and Steam cards", value: "Untested" },
+  { name: "Flash endurance", value: "Unknown" },
+]
+
 // An excerpt of config.example.json, coloured as an editor would.
 const config = `{
   "theme": "A",
@@ -70,6 +80,7 @@ const paint = (line: string) =>
 const configLines = config.split("\n").map((line) => ({ html: paint(line) || " ", hl: line.includes('"theme"') }))
 
 const external = { target: "_blank", rel: "noopener noreferrer" }
+const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 ---
 
 <Base>
@@ -95,39 +106,85 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
   </header>
 
   <main id="main">
-    <div class="wrap bento">
+    <!-- Hero: copy on the canvas, the live screen in a frame beside it. -->
+    <section class="wrap hero" aria-labelledby="hero-h">
+      <div class="hero__copy">
+        <h1 id="hero-h">{site.headline}</h1>
+        <p class="hero__lede">{site.lede}</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href={site.repo} {...external}>{site.action}</a>
+          <a class="btn btn--quiet" href="#how">See how it works</a>
+        </div>
+        <dl class="hero__facts">
+          <div><dt>Screen</dt><dd>160 × 96</dd></div>
+          <div><dt>Runs on</dt><dd>Windows</dd></div>
+          <div><dt>License</dt><dd>MIT</dd></div>
+        </dl>
+        <p class="hero__note">{site.disclaimer}</p>
+      </div>
+      <div class="frame hue-blue">
+        <div class="panel">
+          <KeyboardDemo client:load />
+        </div>
+      </div>
+    </section>
+
+    <!-- Cards: the list and the open card, beside the text. -->
+    <section class="wrap section" id="cards" aria-labelledby="cards-h">
+      <div class="split split--flip">
+        <div class="split__text">
+          <h2 id="cards-h">Ten cards for the screen</h2>
+          <p class="split__lede">Each card is a 160 × 96 picture that the tool draws on the PC and stores on the keyboard. Pick one to see it.</p>
+          <ul class="rows">
+            <li><span>Live</span><span>Now playing, Steam, football</span></li>
+            <li><span>Interrupts</span><span>Alerts, WhatsApp, Claude Code</span></li>
+            <li><span>Rotation</span><span>Weather, prices, prayer, daily</span></li>
+          </ul>
+        </div>
+        <div class="frame hue-green reveal">
+          <div class="panel">
+            <CardsViewer client:visible />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Themes: an open gallery on the canvas. -->
+    <section class="wrap section" id="themes" aria-labelledby="themes-h">
+      <div class="section__head">
+        <h2 id="themes-h">Eight themes</h2>
+        <p>Every card can be drawn in any of them. You set one in config.json for all cards, or one per card.</p>
+      </div>
+      <div class="gallery">
+        {
+          themes.map((theme, i) => (
+            <figure class="gallery__item reveal" style={`--d: ${(i % 4) * 60}ms`}>
+              <div class="screen">
+                <LcdCard card="crypto" theme={theme.id} />
+              </div>
+              <figcaption>
+                <b>{theme.name}</b> <span class="mono">theme {theme.id}</span>
+                <span class="gallery__look">{theme.look[0].toUpperCase() + theme.look.slice(1)}.</span>
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- How it works: the one bento on the page. -->
+    <section class="wrap section bento" id="how" aria-labelledby="how-h">
+      <div class="section__head">
+        <h2 id="how-h">How it works</h2>
+        <p>Cards live in the keyboard's picture slots. The tool uploads a card only when its content changes, and a priority list picks what shows.</p>
+      </div>
       <div class="bento__grid">
-        <section class="tile tile--hero hue-blue" aria-labelledby="hero-h">
-          <div class="hero__copy">
-            <h1 id="hero-h">{site.headline}</h1>
-            <p class="hero__lede">{site.lede}</p>
-            <div class="hero__actions">
-              <a class="btn btn--primary" href={site.repo} {...external}>{site.action}</a>
-              <a class="btn btn--quiet" href="#deck">See how it works</a>
-            </div>
-            <dl class="hero__facts">
-              <div><dt>Screen</dt><dd>160 × 96</dd></div>
-              <div><dt>Runs on</dt><dd>Windows</dd></div>
-              <div><dt>License</dt><dd>MIT</dd></div>
-            </dl>
-            <p class="hero__note">{site.disclaimer}</p>
-          </div>
-          <div class="tile__panel">
-            <KeyboardDemo client:load />
-          </div>
-        </section>
-
-        <Tile id="cards" title="Ten cards" copy="Each card is a 160 × 96 picture that the tool draws on the PC and stores on the keyboard." hue="green" span={7}>
-          <CardsViewer client:visible />
-        </Tile>
-
         <Tile
           id="deck"
           title="Deck mode"
           copy="Stored cards switch with a page toggle, so the 30 s rotation and every hotkey flip cost no upload."
           hue="sky"
-          span={5}
-          delay={80}
+          span={7}
           link={{ href: site.protocolDoc, label: "Protocol notes" }}
         >
           <div class="float deck" role="img" aria-label="Three slot commands as before and after strips. Upload appends a fourth card and shows it. Toggle moves from the last slot back to the first. Delete removes the slot that was on screen.">
@@ -161,24 +218,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
           </div>
         </Tile>
 
-        <Tile id="themes" title="Eight themes" copy="Every card can be drawn in any of them. You set one in config.json, or one per card." hue="orange" span={8}>
-          <div class="float themes">
-            {
-              themes.map((theme) => (
-                <div>
-                  <div class="screen screen--sm">
-                    <LcdCard card="crypto" theme={theme.id} />
-                  </div>
-                  <p class="theme__name">
-                    {theme.name} <span class="mono">theme {theme.id}</span>
-                  </p>
-                </div>
-              ))
-            }
-          </div>
-        </Tile>
-
-        <Tile id="protocol" title="One picture" copy="A card crosses the USB cable in about 1.5 s. Switching to a stored card sends no picture." hue="yellow" span={4} tint delay={80}>
+        <Tile id="protocol" title="One picture" copy="A card crosses the USB cable in about 1.5 s. Switching to a stored card sends no picture." hue="yellow" span={5} tint delay={80}>
           <div class="stat">
             <span><span class="chip chip--yellow">On the wire</span></span>
             <p class="stat__num"><b>30,720</b><span>bytes</span></p>
@@ -191,21 +231,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
           </div>
         </Tile>
 
-        <Tile id="install" title="Install" copy="Seven commands in PowerShell. Only the last one writes to the keyboard." hue="blue" span={7}>
-          <InstallCommands client:visible />
-        </Tile>
-
-        <Tile id="config" title="One config file" copy="City, coin, rotation, theme and the upload cap live in config.json." hue="green" span={5} delay={80}>
-          <div class="float">
-            <div class="win__bar">
-              <span class="win__name mono">config.json</span>
-              <span class="chip chip--gray">Excerpt</span>
-            </div>
-            <pre class="code mono" aria-label="An excerpt of config.json">{configLines.map((line) => <span class:list={{ hl: line.hl }} set:html={line.html} />)}</pre>
-          </div>
-        </Tile>
-
-        <Tile id="priority" title="Priority" copy="When several cards want the screen, the one highest on the list wins." hue="pink" span={5}>
+        <Tile id="priority" title="Priority" copy="When several cards want the screen, the one highest on the list wins." hue="pink" span={7}>
           <div class="float">
             <ol class="ladder">
               {
@@ -226,53 +252,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
           </div>
         </Tile>
 
-        <Tile
-          id="safety"
-          title="Write checks"
-          copy='Every write passes an opcode allow-list, and nothing is sent until you add <span class="nowrap mono">--write</span>.'
-          hue="sky"
-          span={7}
-          delay={80}
-          link={{ href: site.protocolDoc, label: "PROTOCOL.md" }}
-        >
-          <div class="float">
-            <div class="win__bar">
-              <span class="win__name">Device write guard</span>
-              <span class="chip chip--green">5 checks</span>
-            </div>
-            <ul class="guard__rows">
-              {
-                guard.map((g) => (
-                  <li>
-                    <b>{g.name}</b>
-                    <small>{g.detail}</small>
-                    <span class={`chip chip--${g.hue}`}>{g.chip}</span>
-                  </li>
-                ))
-              }
-            </ul>
-            <div class="guard__frame">
-              <p>One real frame, a time-sync announce. The first byte is the opcode.</p>
-              <p class="guard__hex mono"><b>40</b> 00 00 07 f6 02 00 a5 5a 09 00 03 c3 e1</p>
-            </div>
-          </div>
-        </Tile>
-
-        <Tile id="limits" title="Tested hardware" copy="One B75 PRO MAX on a USB cable. Other YUNZII boards with a screen may work but are untested." hue="blue" span={6}>
-          <div class="float idcard">
-            <p class="idcard__label">USB ID of the keyboard it has run on</p>
-            <p class="idcard__id mono">28E9:31C8</p>
-            <ul class="idcard__rows">
-              <li><span>Keyboard</span><span>YUNZII B75 PRO MAX</span></li>
-              <li><span>Connection</span><span>USB cable only</span></li>
-              <li><span>System</span><span>Windows 10 or 11</span></li>
-              <li><span>2.4G and Bluetooth</span><span class="chip chip--gray">No screen channel</span></li>
-              <li><span>WhatsApp and Steam cards</span><span class="chip chip--orange">Untested</span></li>
-            </ul>
-          </div>
-        </Tile>
-
-        <Tile id="hotkeys" title="Four hotkeys" copy="They work from any app while the tool runs." hue="yellow" span={6} delay={80}>
+        <Tile id="hotkeys" title="Four hotkeys" copy="They work from any app while the tool runs." hue="yellow" span={5} delay={80}>
           <div class="float">
             <ul class="hotkeys">
               {
@@ -292,13 +272,91 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
           </div>
         </Tile>
       </div>
-    </div>
+    </section>
 
-    <section class="wrap faq" id="questions" aria-labelledby="questions-h">
+    <!-- Install: two split rows, text beside a window. -->
+    <section class="wrap section" id="install" aria-labelledby="install-h">
+      <div class="split">
+        <div class="split__text">
+          <h2 id="install-h">Install</h2>
+          <p class="split__lede">Seven commands in PowerShell. Only the last one writes to the keyboard; the two before it let you check the connection and the cards first.</p>
+          <ul class="rows">
+            {requirements.map((item) => <li><span>{item.name}</span><span>{item.value}</span></li>)}
+          </ul>
+        </div>
+        <div class="frame hue-blue reveal">
+          <div class="panel">
+            <InstallCommands client:visible />
+          </div>
+        </div>
+      </div>
+
+      <div class="split split--flip">
+        <div class="split__text">
+          <h3>Then edit config.json</h3>
+          <p class="split__lede">City, coin, rotation, theme and the upload cap live in one file. It is created from config.example.json on the first run.</p>
+          <a class="text-link" href={`${site.repo}#configuration`} {...external}>All settings in the README <Fragment set:html={arrow} /></a>
+        </div>
+        <div class="frame hue-green reveal">
+          <div class="panel">
+            <div class="float">
+              <div class="win__bar">
+                <span class="win__name mono">config.json</span>
+                <span class="chip chip--gray">Excerpt</span>
+              </div>
+              <pre class="code mono" aria-label="An excerpt of config.json">{configLines.map((line) => <span class:list={{ hl: line.hl }} set:html={line.html} />)}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Safety: what it writes, beside what it has been tested on. -->
+    <section class="wrap section" id="safety" aria-labelledby="safety-h">
+      <div class="split">
+        <div class="split__text">
+          <h2 id="safety-h">Safety</h2>
+          <p class="split__lede">
+            Every write passes an opcode allow-list, and nothing is sent until you add <span class="nowrap mono">--write</span>. It has run on one keyboard.
+          </p>
+          <ul class="rows">
+            {tested.map((item) => <li><span>{item.name}</span><span class:list={{ mono: item.mono }}>{item.value}</span></li>)}
+          </ul>
+          <a class="text-link" href={site.protocolDoc} {...external}>Read PROTOCOL.md <Fragment set:html={arrow} /></a>
+        </div>
+        <div class="frame hue-sky reveal">
+          <div class="panel">
+            <div class="float">
+              <div class="win__bar">
+                <span class="win__name">Device write guard</span>
+                <span class="chip chip--green">5 checks</span>
+              </div>
+              <ul class="guard__rows">
+                {
+                  guard.map((g) => (
+                    <li>
+                      <b>{g.name}</b>
+                      <small>{g.detail}</small>
+                      <span class={`chip chip--${g.hue}`}>{g.chip}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+              <div class="guard__frame">
+                <p>One real frame, a time-sync announce. The first byte is the opcode.</p>
+                <p class="guard__hex mono"><b>40</b> 00 00 07 f6 02 00 a5 5a 09 00 03 c3 e1</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section faq" id="questions" aria-labelledby="questions-h">
       <div class="faq__grid">
-        <div>
+        <div class="section__head">
           <h2 id="questions-h">Questions</h2>
-          <p class="faq__intro">Short answers. The README has the rest.</p>
+          <p>Short answers. The README has the rest.</p>
         </div>
         <div class="faq__list">
           {faqs.map((faq) => <div class="faq__item"><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}
@@ -325,7 +383,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
         <ul>
           <li><a href="#cards">Cards</a></li>
           <li><a href="#themes">Themes</a></li>
-          <li><a href="#deck">Deck mode</a></li>
+          <li><a href="#how">How it works</a></li>
           <li><a href="#install">Install</a></li>
         </ul>
       </div>
