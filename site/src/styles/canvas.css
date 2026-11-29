@@ -302,8 +302,7 @@ kbd svg,
   --wash: var(--hue-blue);
   --wash-2: var(--hue-sky);
   min-width: 0;
-  /* No padding at the foot: the panel runs to the frame's edge. */
-  padding: 8px 8px 0;
+  padding: 8px;
   border-radius: 28px;
   background: var(--fx-frame);
   box-shadow: var(--fx-shadow);
@@ -482,9 +481,7 @@ kbd svg,
   min-height: var(--tile-h, 280px);
   margin: 8px 8px 0;
   padding: 24px 24px 0;
-  /* Square at the foot: the card inside runs off this edge and is cut
-     flat, never by a curve. */
-  border-radius: 20px 20px 0 0;
+  border-radius: 20px;
   overflow: hidden;
   background:
     radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
@@ -499,8 +496,7 @@ kbd svg,
   .tile__copy { padding: 16px 20px 22px; }
 }
 
-/* A white card floating in the panel, running off its bottom edge. Only
-   its padding is cut; words and controls stay in view. */
+/* A white card in the panel, standing on its bottom edge. */
 .float {
   background: var(--fx-frame);
   box-shadow: var(--fx-shadow-float);
@@ -509,8 +505,9 @@ kbd svg,
 .tile__panel > .float,
 .panel > .float {
   flex: 1 0 auto;
-  margin-bottom: -20px;
-  padding-bottom: 36px;
+  padding-bottom: 14px;
+  /* Seated on the panel's bottom edge: rounded on top, square at the foot. */
+  border-radius: 16px 16px 0 0;
 }
 
 .nowrap { white-space: nowrap; }
