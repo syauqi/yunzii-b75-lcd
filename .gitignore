@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Your own settings and runtime state (log, slot record, previews)
+config.json
+state/
+
+# Your own pictures for card backgrounds and the daily card
+art/*
+!art/.gitkeep
+
+# Local copies of other projects used for reference
+prior-art/
+
+# Local editor and assistant settings
+.claude/
+
+# Design lab output
+design_lab/out/
+design_lab/sheet-*.png
