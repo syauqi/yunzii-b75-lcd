@@ -1,0 +1,39 @@
+{
+  "theme": "A",
+  "location": {
+    "name": "Jakarta",
+    "lat": -6.2,
+    "lon": 106.8167
+  },
+  "crypto": {
+    "coin": "bitcoin",
+    "symbol": "BTC",
+    "currency": "usd"
+  },
+  "whatsapp": {
+    "sender": "",
+    "show_message": true,
+    "minutes": 5
+  },
+  "rotation": [
+    "weather",
+    "crypto",
+    "prayer",
+    "football",
+    "daily"
+  ],
+  "rotate_seconds": 30,
+  "refresh_minutes": 60,
+  "push": {
+    "min_gap_seconds": 3,
+    "daily_cap": 200,
+    "reserve_for_alerts": 20
+  },
+  "football": {
+    "league": "eng.1",
+    "team_id": 360,
+    "name": "Manchester United"
+  },
+  "backgrounds": {},
+  "ics": null
+}
