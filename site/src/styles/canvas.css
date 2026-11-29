@@ -302,7 +302,8 @@ kbd svg,
   --wash: var(--hue-blue);
   --wash-2: var(--hue-sky);
   min-width: 0;
-  padding: 8px;
+  /* No padding at the foot: the panel runs to the frame's edge. */
+  padding: 8px 8px 0;
   border-radius: 28px;
   background: var(--fx-frame);
   box-shadow: var(--fx-shadow);
@@ -481,7 +482,9 @@ kbd svg,
   min-height: var(--tile-h, 280px);
   margin: 8px 8px 0;
   padding: 24px 24px 0;
-  border-radius: 20px;
+  /* Square at the foot: the card inside runs off this edge and is cut
+     flat, never by a curve. */
+  border-radius: 20px 20px 0 0;
   overflow: hidden;
   background:
     radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
@@ -615,107 +618,255 @@ kbd svg,
   color: var(--fx-ink-3);
 }
 
-/* ---------- Deck tile ---------- */
+/* ---------- How it works ---------- */
 
-.deck {
-  display: flex;
-  flex-direction: column;
-  padding: 6px 18px 20px;
-}
-.deck__op {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--fx-line);
-}
-.deck__label b {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.deck__label span {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--fx-ink-3);
-}
-.deck__strips {
-  display: grid;
-  gap: 6px;
-}
-.deck__strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  align-items: center;
-}
-.deck__slot {
-  border-radius: 6px;
-  transition: box-shadow 150ms ease;
-}
-.deck__slot.is-on {
-  box-shadow: 0 0 0 2px var(--fx-frame), 0 0 0 3.5px var(--fx-accent);
-}
-.deck__slot .lcd { border-radius: 4px; }
-.deck__legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--fx-ink-3);
-}
-.deck__legend i {
-  width: 14px;
-  height: 9px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1.5px var(--fx-accent);
-}
-
-/* ---------- Stat tile ---------- */
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  padding: 24px 24px 4px;
-}
-.stat__num {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 18px 0 0;
-  white-space: nowrap;
-}
-.stat__num b {
-  font-size: clamp(56px, 5vw, 76px);
-  line-height: 0.95;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  font-variant-numeric: tabular-nums;
-}
-.stat__num span {
-  font-size: 15px;
-  color: var(--fx-ink-2);
-}
-.stat__rows {
-  margin: auto 0 0;
-  padding: 20px 0 0;
+/* The daemon log: one row per event, uploads in orange, toggles in sky. */
+.logwin { container: log / inline-size; }
+.log {
+  margin: 0;
+  padding: 4px 0;
   list-style: none;
 }
-.stat__rows li {
+.log li {
+  display: grid;
+  grid-template-columns: auto 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--fx-line);
+}
+.log li:last-child { border-bottom: 0; }
+.log__t {
+  font-size: 12px;
+  color: var(--fx-ink-3);
+}
+.log .log__kind { justify-content: center; }
+.log__msg {
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--fx-ink);
+  overflow-wrap: anywhere;
+}
+.log__cost {
+  font-size: 12px;
+  color: var(--fx-ink-3);
+  white-space: nowrap;
+  text-align: right;
+}
+.log__cost.is-up {
+  font-weight: 500;
+  color: color-mix(in oklab, var(--hue-orange) 68%, black);
+}
+@container log (max-width: 520px) {
+  .log li { grid-template-columns: 64px minmax(0, 1fr); row-gap: 2px; padding: 9px 14px; }
+  .log__t { display: none; }
+  .log__cost { grid-column: 2; text-align: left; }
+}
+.log__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 4px;
+  border-top: 1px solid var(--fx-line);
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+}
+.log__foot .mono { color: var(--fx-ink-2); }
+.meter {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fx-inset);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  width: max(6px, calc(var(--v) * 100%));
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hue-orange);
+}
+
+/* Cost of a switch: two bars on one scale. */
+.cost { padding: 4px 18px 0; }
+.cost__row {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--fx-line);
+}
+.cost__head {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid color-mix(in oklab, var(--fx-ink) 8%, transparent);
+  margin: 0;
+}
+.cost__head span {
+  font-size: 14px;
+  font-weight: 500;
+}
+.cost__head b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.cost__bar {
+  display: block;
+  height: 10px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--fx-inset);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+  overflow: hidden;
+}
+.cost__bar i {
+  display: block;
+  width: max(8px, calc(var(--v) * 100%));
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+}
+.cost__bar--up i { background: var(--hue-orange); }
+.cost__bar--toggle i { background: var(--hue-sky); }
+.cost__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+}
+.cost__note {
+  margin: 0;
+  padding: 14px 0 4px;
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+}
+
+/* Who gets the screen: the layers, with the winner ringed. */
+.stack {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+}
+.stack li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+}
+.stack li[data-state="on"] {
+  background: color-mix(in oklab, var(--hue-blue) 6%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fx-accent) 55%, transparent);
+}
+.stack__n {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--fx-inset);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fx-ink-2);
+}
+.stack__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.stack__name {
+  font-size: 14px;
+  font-weight: 500;
+}
+li[data-state="empty"] .stack__name { color: var(--fx-ink-3); }
+.stack__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.stack__chips:empty { display: none; }
+.stack__state {
+  font-size: 12px;
+  color: var(--fx-ink-3);
+  white-space: nowrap;
+}
+li[data-state="on"] .stack__state {
+  font-weight: 500;
+  color: var(--fx-accent-text);
+}
+
+/* Where the data comes from. */
+.src {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 13.5px;
 }
-.stat__rows li span:first-child { color: var(--fx-ink-3); }
-.stat__rows li span:last-child { font-weight: 500; text-align: right; }
+.src th,
+.src td {
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--fx-line);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: baseline;
+}
+.src thead th {
+  padding-top: 12px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fx-ink-3);
+}
+.src thead th:last-child,
+.src td:last-child { text-align: right; }
+.src tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.src tbody th i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  box-shadow: inset 0 0 0 1px var(--fx-line-2);
+}
+.src td { color: var(--fx-ink-2); }
+.src td.mono {
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+  white-space: nowrap;
+}
+.src tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 560px) {
+  .src { font-size: 13px; }
+  .src th,
+  .src td { padding: 8px 12px; }
+}
+
+/* One beat per tile, once: the log lines arrive in order and the bars
+   grow. The resting state is the finished one. */
+.js .reveal .log li {
+  transition: opacity 300ms ease, transform 400ms var(--fx-ease-out);
+  transition-delay: calc(350ms + var(--i) * 110ms);
+}
+.js .reveal:not(.is-in) .log li { opacity: 0; transform: translateY(4px); }
+.js .reveal .cost__bar i { transition: transform 900ms var(--fx-ease-out) 350ms; }
+.js .reveal:not(.is-in) .cost__bar i { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal:not(.is-in) .log li { opacity: 1; transform: none; }
+  .js .reveal:not(.is-in) .cost__bar i { transform: none; }
+}
 
 /* ---------- Window chrome shared by the file and terminal cards ---------- */
 
@@ -738,9 +889,13 @@ kbd svg,
   background: color-mix(in oklab, var(--fx-ink) 12%, white);
 }
 .win__name {
+  min-width: 0;
+  overflow: hidden;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--fx-ink-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .win__bar > :last-child { margin-left: auto; }
 
@@ -763,45 +918,6 @@ kbd svg,
 .code .n { color: oklch(0.55 0.15 50); }
 .code .p { color: var(--fx-ink-3); }
 .code .hl { background: color-mix(in oklab, var(--hue-yellow) 22%, transparent); }
-
-/* ---------- Priority tile ---------- */
-
-.ladder {
-  margin: 0;
-  padding: 8px 0 12px;
-  list-style: none;
-}
-.ladder li {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 4px 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--fx-line);
-}
-.ladder li:last-child { border-bottom: 0; }
-.ladder__n {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--fx-inset);
-  box-shadow: inset 0 0 0 1px var(--fx-line);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fx-ink-2);
-}
-.ladder__name {
-  align-self: center;
-  font-size: 14px;
-  font-weight: 500;
-}
-.ladder__chips {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
 
 /* ---------- Safety tile ---------- */
 
@@ -853,35 +969,6 @@ kbd svg,
   color: color-mix(in oklab, var(--hue-blue) 72%, black);
   background: color-mix(in oklab, var(--hue-blue) 14%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-blue) 22%, transparent);
-}
-
-/* ---------- Hotkeys tile ---------- */
-
-.hotkeys {
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
-}
-.hotkeys li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--fx-line);
-  font-size: 14px;
-}
-.hotkeys li:last-child { border-bottom: 0; }
-.hotkeys__keys {
-  display: inline-flex;
-  gap: 5px;
-}
-.hotkeys__note {
-  margin: 0;
-  padding: 10px 18px 6px;
-  border-top: 1px solid var(--fx-line);
-  font-size: 12.5px;
-  color: var(--fx-ink-3);
 }
 
 /* ---------- Questions ---------- */

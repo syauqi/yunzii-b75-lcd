@@ -5,7 +5,7 @@ import CardsViewer from "@/components/CardsViewer"
 import InstallCommands from "@/components/InstallCommands"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
-import { cardById, faqs, hotkeys, priority, requirements, site, themes, type CardId } from "@/data/site"
+import { cardById, faqs, requirements, site, themes, type CardId } from "@/data/site"
 
 const nav = [
   { href: "#cards", label: "Cards" },
@@ -30,15 +30,44 @@ const chipHue: Record<CardId, string> = {
   daily: "yellow",
 }
 
-// The measured slot behaviour, as before and after strips. `on` is the slot
-// on screen; null where the notes do not say what shows next.
-const deckOps: { op: string; cost: string; before: CardId[]; on: number; after: CardId[]; onAfter: number | null }[] = [
-  { op: "Upload", cost: "1 flash write, about 1.5 s", before: ["music", "weather", "crypto"], on: 1, after: ["music", "weather", "crypto", "prayer"], onAfter: 3 },
-  { op: "Toggle", cost: "No upload, wraps at the end", before: ["music", "weather", "crypto", "prayer"], on: 3, after: ["music", "weather", "crypto", "prayer"], onAfter: 0 },
-  { op: "Delete", cost: "Removes the slot on screen", before: ["music", "weather", "crypto", "prayer"], on: 0, after: ["weather", "crypto", "prayer"], onAfter: null },
+// How it works. The log lines use the daemon's own messages; the times and
+// counts are an example.
+const logLines: { t: string; kind: "upload" | "toggle" | "hotkey" | "clock"; msg: string; cost: string }[] = [
+  { t: "09:00:00", kind: "clock", msg: "clock synced", cost: "no picture" },
+  { t: "09:00:02", kind: "upload", msg: "uploaded weather card in 1.4s", cost: "1/200 today" },
+  { t: "09:00:32", kind: "toggle", msg: "switched to crypto", cost: "no upload" },
+  { t: "09:01:02", kind: "toggle", msg: "switched to prayer", cost: "no upload" },
+  { t: "09:01:14", kind: "upload", msg: "uploaded whatsapp card in 1.5s", cost: "2/200 today" },
+  { t: "09:01:20", kind: "hotkey", msg: "hotkey next: football", cost: "no upload" },
 ]
+const logChip = { upload: "orange", toggle: "sky", hotkey: "violet", clock: "gray" } as const
+const logLabel = { upload: "Upload", toggle: "Toggle", hotkey: "Hotkey", clock: "Clock" } as const
 
-const ladderKeys = ["Ctrl Alt ↓", null, "Ctrl Alt ← →", null, null]
+// The priority layers, with one moment frozen: a WhatsApp message is on
+// screen, music and the rotation wait under it.
+const layers: { name: string; cards: CardId[]; keys?: string; state: "empty" | "on" | "waiting" }[] = [
+  { name: "A pinned card", cards: [], keys: "Ctrl Alt ↓", state: "empty" },
+  { name: "Interrupts", cards: ["whatsapp"], state: "on" },
+  { name: "A card picked with a hotkey", cards: [], keys: "Ctrl Alt ← →", state: "empty" },
+  { name: "Music or a game", cards: ["music"], state: "waiting" },
+  { name: "Rotation, every 30 s", cards: ["weather", "crypto", "prayer"], state: "waiting" },
+]
+const layerState = { empty: "Empty", on: "On screen", waiting: "Waiting" }
+
+// Where each card's data comes from and how often the tool checks it
+// (the provider intervals in b75lcd/providers.py).
+const sources: { card: CardId; source: string; every: string }[] = [
+  { card: "music", source: "Windows media controls", every: "2 s" },
+  { card: "weather", source: "Open-Meteo", every: "15 min" },
+  { card: "crypto", source: "CoinGecko", every: "10 min" },
+  { card: "prayer", source: "Aladhan", every: "1 min" },
+  { card: "football", source: "ESPN", every: "1 min" },
+  { card: "whatsapp", source: "Windows notifications", every: "5 s" },
+  { card: "game", source: "Steam, through the registry", every: "10 s" },
+  { card: "claude", source: "Claude Code hooks", every: "2 s" },
+  { card: "alert", source: "The command line", every: "2 s" },
+  { card: "daily", source: "Your art folder", every: "5 min" },
+]
 
 const guard = [
   { name: "Opcode allow-list", detail: "0x40 announce, 0x41 data, 0x42 finish", chip: "Allowed", hue: "green" },
@@ -181,70 +210,92 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
       <div class="bento__grid">
         <Tile
           id="deck"
-          title="Deck mode"
-          copy="Stored cards switch with a page toggle, so the 30 s rotation and every hotkey flip cost no upload."
+          title="Upload once, then flip"
+          copy="A card is uploaded when its content changes. After that, showing it again is a page toggle that sends no picture."
           hue="sky"
           span={7}
           link={{ href: site.protocolDoc, label: "Protocol notes" }}
         >
-          <div class="float deck" role="img" aria-label="Three slot commands as before and after strips. Upload appends a fourth card and shows it. Toggle moves from the last slot back to the first. Delete removes the slot that was on screen.">
-            {
-              deckOps.map((row) => (
-                <div class="deck__op" aria-hidden="true">
-                  <div class="deck__label">
-                    <b>{row.op}</b>
-                    <span>{row.cost}</span>
-                  </div>
-                  <div class="deck__strips">
-                    <div class="deck__strip">
-                      {row.before.map((card, i) => (
-                        <span class:list={["deck__slot", { "is-on": i === row.on }]}>
-                          <LcdCard card={card} described={false} />
-                        </span>
-                      ))}
-                    </div>
-                    <div class="deck__strip">
-                      {row.after.map((card, i) => (
-                        <span class:list={["deck__slot", { "is-on": i === row.onAfter }]}>
-                          <LcdCard card={card} described={false} />
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))
-            }
-            <p class="deck__legend" aria-hidden="true"><i></i>Before, then after. Ringed: on screen</p>
-          </div>
-        </Tile>
-
-        <Tile id="protocol" title="One picture" copy="A card crosses the USB cable in about 1.5 s. Switching to a stored card sends no picture." hue="yellow" span={5} tint delay={80}>
-          <div class="stat">
-            <span><span class="chip chip--yellow">On the wire</span></span>
-            <p class="stat__num"><b>30,720</b><span>bytes</span></p>
-            <ul class="stat__rows">
-              <li><span>Picture</span><span>160 × 96, RGB565</span></li>
-              <li><span>Transfer</span><span>about 1.5 s</span></li>
-              <li><span>Opcodes</span><span class="mono">0x40 0x41 0x42</span></li>
-              <li><span>Switching cards</span><span>0 bytes</span></li>
-            </ul>
-          </div>
-        </Tile>
-
-        <Tile id="priority" title="Priority" copy="When several cards want the screen, the one highest on the list wins." hue="pink" span={7}>
-          <div class="float">
-            <ol class="ladder">
+          <div class="float logwin">
+            <div class="win__bar">
+              <span class="win__lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="win__name mono">b75lcd daemon --verbose</span>
+              <span class="chip chip--gray">Example</span>
+            </div>
+            <ol class="log" aria-label="An example of the daemon's log">
               {
-                priority.map((level, i) => (
-                  <li>
-                    <span class="ladder__n">{i + 1}</span>
-                    <span class="ladder__name">{level.name}</span>
-                    <span class="ladder__chips">
-                      {ladderKeys[i] && <span class="chip chip--gray">{ladderKeys[i]}</span>}
-                      {level.cards.map((card) => (
-                        <span class={`chip chip--${chipHue[card]}`}>{cardById[card].name}</span>
-                      ))}
+                logLines.map((line, i) => (
+                  <li style={`--i: ${i}`}>
+                    <span class="log__t mono">{line.t}</span>
+                    <span class={`chip chip--${logChip[line.kind]} log__kind`}>{logLabel[line.kind]}</span>
+                    <span class="log__msg mono">{line.msg}</span>
+                    <span class:list={["log__cost", { "is-up": line.kind === "upload" }]}>{line.cost}</span>
+                  </li>
+                ))
+              }
+            </ol>
+            <div class="log__foot">
+              <span>Uploads today</span>
+              <span class="meter" aria-hidden="true"><i style="--v: 0.01"></i></span>
+              <span class="mono">2 / 200</span>
+            </div>
+          </div>
+        </Tile>
+
+        <Tile
+          id="protocol"
+          title="Cost of a switch"
+          copy="Every upload is a flash write, and the flash endurance is unknown. A toggle writes nothing."
+          hue="orange"
+          span={5}
+          delay={80}
+        >
+          <div class="float cost">
+            <div class="cost__row">
+              <p class="cost__head"><span>Upload a card</span><b class="mono">30,720 B</b></p>
+              <span class="cost__bar cost__bar--up" aria-hidden="true"><i style="--v: 1"></i></span>
+              <ul class="cost__meta">
+                <li>about 1.5 s</li>
+                <li>549 data frames</li>
+                <li>1 flash write</li>
+              </ul>
+            </div>
+            <div class="cost__row">
+              <p class="cost__head"><span>Toggle to a stored card</span><b class="mono">0 B</b></p>
+              <span class="cost__bar cost__bar--toggle" aria-hidden="true"><i style="--v: 0.012"></i></span>
+              <ul class="cost__meta">
+                <li>no picture data</li>
+                <li>one short command</li>
+                <li>no flash write</li>
+              </ul>
+            </div>
+            <p class="cost__note">A picture is 160 × 96 pixels of RGB565, 2 bytes each.</p>
+          </div>
+        </Tile>
+
+        <Tile
+          id="priority"
+          title="Who gets the screen"
+          copy="The highest layer with a card wins; when it ends, the next comes back."
+          hue="pink"
+          span={5}
+        >
+          <div class="float">
+            <ol class="stack">
+              {
+                layers.map((layer, i) => (
+                  <li data-state={layer.state}>
+                    <span class="stack__n">{i + 1}</span>
+                    <span class="stack__body">
+                      <span class="stack__name">{layer.name}</span>
+                      <span class="stack__chips">
+                        {layer.keys && <span class="chip chip--gray">{layer.keys}</span>}
+                        {layer.cards.map((card) => (
+                          <span class={`chip chip--${chipHue[card]}`}>{cardById[card].name}</span>
+                        ))}
+                      </span>
                     </span>
+                    <span class="stack__state">{layerState[layer.state]}</span>
                   </li>
                 ))
               }
@@ -252,23 +303,35 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
           </div>
         </Tile>
 
-        <Tile id="hotkeys" title="Four hotkeys" copy="They work from any app while the tool runs." hue="yellow" span={5} delay={80}>
+        <Tile
+          id="sources"
+          title="Where the data comes from"
+          copy="Public APIs that need no account or key, and what Windows already knows."
+          hue="green"
+          span={7}
+          delay={80}
+        >
           <div class="float">
-            <ul class="hotkeys">
-              {
-                hotkeys.map((hotkey) => (
-                  <li>
-                    <span>{hotkey.action}</span>
-                    <span class="hotkeys__keys">
-                      <kbd>Ctrl</kbd>
-                      <kbd>Alt</kbd>
-                      <kbd aria-label={hotkey.name}>{hotkey.key}</kbd>
-                    </span>
-                  </li>
-                ))
-              }
-            </ul>
-            <p class="hotkeys__note">A picked card holds for 10 minutes, then the rotation comes back.</p>
+            <div class="win__bar">
+              <span class="win__name">Sources</span>
+              <span class="chip chip--green">No API keys</span>
+            </div>
+            <table class="src">
+              <thead>
+                <tr><th scope="col">Card</th><th scope="col">Source</th><th scope="col">Every</th></tr>
+              </thead>
+              <tbody>
+                {
+                  sources.map((s) => (
+                    <tr>
+                      <th scope="row"><i style={`background: rgb(${cardById[s.card].c3})`} aria-hidden="true"></i>{cardById[s.card].name}</th>
+                      <td>{s.source}</td>
+                      <td class="mono">{s.every}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
           </div>
         </Tile>
       </div>
