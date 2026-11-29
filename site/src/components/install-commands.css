@@ -1,144 +1,72 @@
-/* The install terminal. */
-
-.ic.tw {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line, rgb(255 255 255 / 0.14));
-  border-radius: var(--r-lg, 20px);
-  background: #08090a;
-  color: var(--p-ink, #f1f1f3);
-  font-family: var(--font-mono, ui-monospace, monospace);
-}
-
-.ic__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 12px 8px 24px;
-  border-bottom: 1px solid var(--line, rgb(255 255 255 / 0.14));
-  font-size: 13px;
-  color: var(--p-muted, #88888a);
-}
+/* The install steps in a light terminal window. */
 
 .ic .ic__all {
-  gap: 8px;
-  height: 44px;
-  padding: 0 12px;
-  font-family: var(--font-text, system-ui, sans-serif);
-  font-size: 14px;
-  color: var(--p-ink, #f1f1f3);
+  height: 28px;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fx-ink-2);
 }
 
 .ic__list {
-  display: grid;
-  gap: 10px;
   margin: 0;
-  padding: 20px 12px 20px 24px;
+  padding: 10px 0 4px;
   list-style: none;
 }
 
 .ic__step {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
+  padding: 5px 10px 5px 18px;
 }
 
 .ic__label {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #a9aab3;
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fx-ink-3);
 }
 
 .ic__line {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
 }
 
 .ic__cmd {
-  flex: 1 1 auto;
+  flex: 1;
   min-width: 0;
-  padding: 4px 0;
-  font: 400 14px/1.5 var(--font-mono, ui-monospace, monospace);
-  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fx-ink);
   overflow-wrap: anywhere;
-  color: var(--p-ink, #f1f1f3);
 }
-
-.ic__cmd::before {
-  content: '> ';
-  color: var(--p-accent, #f7931a);
-  white-space: pre;
-}
+.ic__prompt { color: var(--fx-accent-text); }
 
 .ic .ic__copy {
   flex: none;
-  width: 44px;
-  height: 36px;
-  color: var(--p-muted, #88888a);
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--fx-ink-3);
 }
-
 @media (hover: hover) and (pointer: fine) {
   .ic .ic__copy:hover,
-  .ic .ic__all:hover {
-    background: color-mix(in srgb, var(--p-ink, #fff) 9%, transparent);
-    color: var(--p-ink, #f1f1f3);
-  }
-}
-
-.ic .ic__copy:active,
-.ic .ic__all:active {
-  transform: scale(0.97);
+  .ic .ic__all:hover { color: var(--fx-ink); background: var(--fx-inset); }
 }
 
 .ic__glyph {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
+  position: relative;
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
 }
-
 .ic__glyph svg {
   grid-area: 1 / 1;
-  width: 16px;
-  height: 16px;
-  transition:
-    opacity 150ms var(--ease-out-strong, ease-out),
-    scale 150ms var(--ease-out-strong, ease-out),
-    filter 150ms var(--ease-out-strong, ease-out);
+  width: 14px;
+  height: 14px;
+  transition: opacity 150ms ease, transform 200ms var(--fx-ease-out);
 }
-
-.ic__glyph[data-done='false'] svg:last-child,
-.ic__glyph[data-done='true'] svg:first-child {
-  opacity: 0;
-  scale: 0.75;
-  filter: blur(2px);
-}
-
-.ic__glyph[data-done='true'] svg:last-child {
-  color: var(--p-accent, #f7931a);
-}
-
-.ic__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (max-width: 639px) {
-  .ic__bar,
-  .ic__list {
-    padding-left: 16px;
-  }
-
-  .ic .ic__copy {
-    height: 44px;
-  }
-}
+.ic__glyph svg:last-child { opacity: 0; transform: scale(0.6); color: var(--fx-ok); }
+.ic__glyph[data-done="true"] svg:first-child { opacity: 0; transform: scale(0.6); }
+.ic__glyph[data-done="true"] svg:last-child { opacity: 1; transform: none; }

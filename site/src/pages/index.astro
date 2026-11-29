@@ -1,351 +1,353 @@
 ---
 import Base from "@/layouts/Base.astro"
+import Tile from "@/components/Tile.astro"
 import CardsViewer from "@/components/CardsViewer"
 import InstallCommands from "@/components/InstallCommands"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
-import { faqs, hotkeys, limits, priority, requirements, safety, site, themes, type CardId } from "@/data/site"
-import "@/styles/page.css"
+import { cardById, faqs, hotkeys, priority, site, themes, type CardId } from "@/data/site"
 
 const nav = [
   { href: "#cards", label: "Cards" },
   { href: "#themes", label: "Themes" },
-  { href: "#deck", label: "Deck" },
+  { href: "#install", label: "Install" },
   { href: "#safety", label: "Safety" },
   { href: "#questions", label: "Questions" },
-  { href: "#install", label: "Install" },
 ]
 
-// The measured slot behaviour, as before and after strips. `on` is the index
-// of the slot on screen; null where the notes do not say what shows next.
+// Chip colour per card, from the card's own accent family.
+const chipHue: Record<CardId, string> = {
+  music: "green",
+  weather: "sky",
+  crypto: "orange",
+  prayer: "green",
+  football: "sky",
+  claude: "orange",
+  whatsapp: "green",
+  game: "violet",
+  alert: "pink",
+  daily: "yellow",
+}
+
+// The measured slot behaviour, as before and after strips. `on` is the slot
+// on screen; null where the notes do not say what shows next.
 const deckOps: { op: string; cost: string; before: CardId[]; on: number; after: CardId[]; onAfter: number | null }[] = [
-  {
-    op: "Upload",
-    cost: "1 flash write, about 1.5 s",
-    before: ["music", "weather", "crypto"],
-    on: 1,
-    after: ["music", "weather", "crypto", "prayer"],
-    onAfter: 3,
-  },
-  {
-    op: "Toggle",
-    cost: "0 uploads, wraps at the end",
-    before: ["music", "weather", "crypto", "prayer"],
-    on: 3,
-    after: ["music", "weather", "crypto", "prayer"],
-    onAfter: 0,
-  },
-  {
-    op: "Delete",
-    cost: "Removes the slot on screen",
-    before: ["music", "weather", "crypto", "prayer"],
-    on: 0,
-    after: ["weather", "crypto", "prayer"],
-    onAfter: null,
-  },
+  { op: "Upload", cost: "1 flash write, about 1.5 s", before: ["music", "weather", "crypto"], on: 1, after: ["music", "weather", "crypto", "prayer"], onAfter: 3 },
+  { op: "Toggle", cost: "No upload, wraps at the end", before: ["music", "weather", "crypto", "prayer"], on: 3, after: ["music", "weather", "crypto", "prayer"], onAfter: 0 },
+  { op: "Delete", cost: "Removes the slot on screen", before: ["music", "weather", "crypto", "prayer"], on: 0, after: ["weather", "crypto", "prayer"], onAfter: null },
 ]
 
-const opcodes = [
-  { code: "0x40", name: "announce", state: "sent" },
-  { code: "0x41", name: "data", state: "sent" },
-  { code: "0x42", name: "finish", state: "sent" },
-  { code: "0xB0 to 0xB7", name: "bootloader, firmware", state: "blocked" },
+const ladderKeys = ["Ctrl Alt ↓", null, "Ctrl Alt ← →", null, null]
+
+const guard = [
+  { name: "Opcode allow-list", detail: "0x40 announce, 0x41 data, 0x42 finish", chip: "Allowed", hue: "green" },
+  { name: "Bootloader opcodes", detail: "0xB0 to 0xB7, refused before the write", chip: "Blocked", hue: "pink" },
+  { name: "Firmware and keymap", detail: "Never flashed, never written", chip: "Blocked", hue: "pink" },
+  { name: "Dry run", detail: "Nothing is sent until you add --write", chip: "Default", hue: "sky" },
+  { name: "Upload cap", detail: "200 picture uploads a day", chip: "Limit", hue: "orange" },
 ]
 
+// An excerpt of config.example.json, coloured as an editor would.
+const config = `{
+  "theme": "A",
+  "location": {
+    "name": "Jakarta",
+    "lat": -6.2,
+    "lon": 106.8167
+  },
+  "rotation": [
+    "weather", "crypto", "prayer",
+    "football", "daily"
+  ],
+  "rotate_seconds": 30,
+  "push": { "daily_cap": 200 }
+}`
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+const paint = (line: string) =>
+  esc(line).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?)|([{}[\],])/g, (_m, str, colon, num, p) =>
+    str ? (colon ? `<span class="k">${str}</span>${colon}` : `<span class="s">${str}</span>`) : num ? `<span class="n">${num}</span>` : `<span class="p">${p}</span>`,
+  )
+const configLines = config.split("\n").map((line) => ({ html: paint(line) || " ", hl: line.includes('"theme"') }))
+
+const external = { target: "_blank", rel: "noopener noreferrer" }
 ---
 
 <Base>
-  <header class="nav nav--centre">
-    <div class="wrap nav__bar">
-      <a class="skip-link" href="#top">Skip to content</a>
-      <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>{site.name}</a>
-      <nav class="nav__links" aria-label="Main">
-        {nav.map((item) => <div class="nav__item"><a class="nav__link" href={item.href}>{item.label}</a></div>)}
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__bar">
+      <a class="logo" href="#main">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="5" fill="oklch(0.6 0.2 262 / 0.12)" stroke="oklch(0.52 0.2 262)" stroke-width="1.5"></rect>
+          <rect x="5" y="8" width="9" height="2.4" rx="1.2" fill="oklch(0.52 0.2 262)"></rect>
+          <rect x="5" y="12.6" width="14" height="3.4" rx="1.4" fill="oklch(0.52 0.2 262 / 0.45)"></rect>
+        </svg>
+        {site.name}
+      </a>
+      <nav class="top__links" aria-label="Main">
+        {nav.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
-      <div class="nav__actions">
-        <a class="btn btn--primary" href={site.repo}>{site.action}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
-      </div>
-      <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
-      </button>
+      <a class="btn btn--primary btn--sm" href={site.repo} {...external}>
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"></path></svg>
+        GitHub
+      </a>
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="hero-text grid hero__grid">
-          <div class="hero__text span-5">
+  <main id="main">
+    <div class="wrap bento">
+      <div class="bento__grid">
+        <section class="tile tile--hero hue-blue" aria-labelledby="hero-h">
+          <div class="hero__copy">
             <h1 id="hero-h">{site.headline}</h1>
-            <p class="hero__lead">{site.lede}</p>
-            <div class="btn-row">
-              <a class="btn btn--primary" href={site.repo}>{site.action}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
-              <a class="btn btn--secondary" href="#deck">See how it works</a>
+            <p class="hero__lede">{site.lede}</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href={site.repo} {...external}>{site.action}</a>
+              <a class="btn btn--quiet" href="#deck">See how it works</a>
             </div>
-            <p class="hero__proof">{site.disclaimer}</p>
+            <dl class="hero__facts">
+              <div><dt>Screen</dt><dd>160 × 96</dd></div>
+              <div><dt>Runs on</dt><dd>Windows</dd></div>
+              <div><dt>License</dt><dd>MIT</dd></div>
+            </dl>
+            <p class="hero__note">{site.disclaimer}</p>
           </div>
-          <div class="hero__art span-6 start-7">
+          <div class="tile__panel">
             <KeyboardDemo client:load />
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
 
-    <section class="section" id="cards" aria-labelledby="cards-h">
-      <div class="wrap">
-        <div class="grid cards-head">
-          <h2 class="span-5" id="cards-h">The ten cards it draws</h2>
-          <p class="span-6 start-7 muted">
-            Each card is a 160 x 96 picture that the tool draws on the PC and stores on the keyboard. Pick one to see it at full size. <a class="link" href="#themes">See the eight themes</a>
-          </p>
-        </div>
-        <CardsViewer client:visible />
-      </div>
-    </section>
+        <Tile id="cards" title="Ten cards" copy="Each card is a 160 × 96 picture that the tool draws on the PC and stores on the keyboard." hue="green" span={7}>
+          <CardsViewer client:visible />
+        </Tile>
 
-    <section class="section" id="themes" aria-labelledby="themes-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="themes-h">Eight themes for every card. <span class="muted">You set one in config.json.</span></h2>
-        </div>
-        <div class="grid themes">
-          {
-            themes.map((theme) => (
-              <div class="span-3 theme">
-                <p class="theme__name">{theme.name} <span>theme {theme.id}</span></p>
-                <LcdCard card="crypto" theme={theme.id} />
-              </div>
-            ))
-          }
-        </div>
-      </div>
-    </section>
-
-    <section class="section ground-surface" id="deck" aria-labelledby="deck-h">
-      <div class="wrap">
-        <div class="grid">
-          <div class="span-5 split-text">
-            <h2 id="deck-h">Deck mode flips cards without an upload</h2>
-            <p class="t-lead">
-              Each card is stored in one of the keyboard's picture slots. Moving between stored cards is a page-toggle command, so the 30-second rotation and every hotkey flip cost no flash writes.
-            </p>
-            <ul class="facts">
-              <li>Upload adds a slot and shows it.</li>
-              <li>Toggle shows the next slot and wraps.</li>
-              <li>A card is sent again only when its content changed.</li>
-            </ul>
-            <a class="link" href={site.protocolDoc}>Read the protocol notes</a>
-          </div>
-          <div class="frame frame--split span-6 start-7 deck ui ui-deck" role="img" aria-label="Three slot commands as before and after strips. Upload appends a fourth card and shows it. Toggle moves from the last slot back to the first. Delete removes the slot that was on screen.">
-            <div class="deck__ops" aria-hidden="true">
-              {
-                deckOps.map((row) => (
-                  <div class="deck__op">
-                    <div class="deck__label">
-                      <b>{row.op}</b>
-                      <span>{row.cost}</span>
+        <Tile
+          id="deck"
+          title="Deck mode"
+          copy="Stored cards switch with a page toggle, so the 30 s rotation and every hotkey flip cost no upload."
+          hue="sky"
+          span={5}
+          delay={80}
+          link={{ href: site.protocolDoc, label: "Protocol notes" }}
+        >
+          <div class="float deck" role="img" aria-label="Three slot commands as before and after strips. Upload appends a fourth card and shows it. Toggle moves from the last slot back to the first. Delete removes the slot that was on screen.">
+            {
+              deckOps.map((row) => (
+                <div class="deck__op" aria-hidden="true">
+                  <div class="deck__label">
+                    <b>{row.op}</b>
+                    <span>{row.cost}</span>
+                  </div>
+                  <div class="deck__strips">
+                    <div class="deck__strip">
+                      {row.before.map((card, i) => (
+                        <span class:list={["deck__slot", { "is-on": i === row.on }]}>
+                          <LcdCard card={card} described={false} />
+                        </span>
+                      ))}
                     </div>
-                    <div class="deck__strips">
-                      <div class="deck__strip">
-                        {row.before.map((card, i) => <span class:list={["deck__slot", { "is-on": i === row.on }]}><LcdCard card={card} className="lcd--mini" described={false} /></span>)}
-                      </div>
-                      <div class="deck__strip">
-                        {row.after.map((card, i) => <span class:list={["deck__slot", { "is-on": i === row.onAfter }]}><LcdCard card={card} className="lcd--mini" described={false} /></span>)}
-                      </div>
+                    <div class="deck__strip">
+                      {row.after.map((card, i) => (
+                        <span class:list={["deck__slot", { "is-on": i === row.onAfter }]}>
+                          <LcdCard card={card} described={false} />
+                        </span>
+                      ))}
                     </div>
                   </div>
-                ))
-              }
-              <p class="deck__legend"><i></i>On screen</p>
-            </div>
+                </div>
+              ))
+            }
+            <p class="deck__legend" aria-hidden="true"><i></i>Before, then after. Ringed: on screen</p>
           </div>
-        </div>
-      </div>
-    </section>
+        </Tile>
 
-    <section class="section statement ground-surface" id="protocol" data-moment="word-highlight" aria-label="The protocol in numbers">
-      <div class="wrap">
-        <p class="t-label">On the wire</p>
-        <p class="mo-wh__text">
-          One picture is 160 by 96 pixels, 30,720 bytes of RGB565. It crosses the USB cable in about 1.5 seconds with three opcodes: announce, data, finish. Switching to a stored card sends <strong>no picture at all</strong>.
-        </p>
-      </div>
-    </section>
+        <Tile id="themes" title="Eight themes" copy="Every card can be drawn in any of them. You set one in config.json, or one per card." hue="orange" span={8}>
+          <div class="float themes">
+            {
+              themes.map((theme) => (
+                <div>
+                  <div class="screen screen--sm">
+                    <LcdCard card="crypto" theme={theme.id} />
+                  </div>
+                  <p class="theme__name">
+                    {theme.name} <span class="mono">theme {theme.id}</span>
+                  </p>
+                </div>
+              ))
+            }
+          </div>
+        </Tile>
 
-    <section class="section" id="priority" aria-labelledby="priority-h">
-      <div class="wrap">
-        <div class="grid">
-          <div class="span-5 split-text">
-            <h2 id="priority-h">Priority decides which card shows</h2>
-            <p class="t-lead">When several cards want the screen, the one highest on the list wins. Four global hotkeys let you step in.</p>
-            <ul class="rows hotkeys">
-              {
-                hotkeys.map((hotkey) => (
-                  <li>
-                    <span class="rows__name keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd aria-label={hotkey.name}>{hotkey.key}</kbd></span>
-                    <span class="rows__value">{hotkey.action}</span>
-                  </li>
-                ))
-              }
+        <Tile id="protocol" title="One picture" copy="A card crosses the USB cable in about 1.5 s. Switching to a stored card sends no picture." hue="yellow" span={4} tint delay={80}>
+          <div class="stat">
+            <span><span class="chip chip--yellow">On the wire</span></span>
+            <p class="stat__num"><b>30,720</b><span>bytes</span></p>
+            <ul class="stat__rows">
+              <li><span>Picture</span><span>160 × 96, RGB565</span></li>
+              <li><span>Transfer</span><span>about 1.5 s</span></li>
+              <li><span>Opcodes</span><span class="mono">0x40 0x41 0x42</span></li>
+              <li><span>Switching cards</span><span>0 bytes</span></li>
             </ul>
           </div>
-          <div class="frame frame--square span-6 start-7 ladder ui ui-ladder" role="img" aria-label="The priority order from top to bottom: a pinned card, then alerts, WhatsApp and Claude Code, then the card picked with a hotkey, then music or a running game, then the rotation.">
-            <ol class="ladder__rows" aria-hidden="true">
+        </Tile>
+
+        <Tile id="install" title="Install" copy="Seven commands in PowerShell. Only the last one writes to the keyboard." hue="blue" span={7}>
+          <InstallCommands client:visible />
+        </Tile>
+
+        <Tile id="config" title="One config file" copy="City, coin, rotation, theme and the upload cap live in config.json." hue="green" span={5} delay={80}>
+          <div class="float">
+            <div class="win__bar">
+              <span class="win__name mono">config.json</span>
+              <span class="chip chip--gray">Excerpt</span>
+            </div>
+            <pre class="code mono" aria-label="An excerpt of config.json">{configLines.map((line) => <span class:list={{ hl: line.hl }} set:html={line.html} />)}</pre>
+          </div>
+        </Tile>
+
+        <Tile id="priority" title="Priority" copy="When several cards want the screen, the one highest on the list wins." hue="pink" span={5}>
+          <div class="float">
+            <ol class="ladder">
               {
                 priority.map((level, i) => (
-                  <li class="ladder__row">
+                  <li>
                     <span class="ladder__n">{i + 1}</span>
                     <span class="ladder__name">{level.name}</span>
-                    <span class="ladder__cards">
-                      {level.cards.map((card) => <LcdCard card={card} className="lcd--mini" described={false} />)}
+                    <span class="ladder__chips">
+                      {ladderKeys[i] && <span class="chip chip--gray">{ladderKeys[i]}</span>}
+                      {level.cards.map((card) => (
+                        <span class={`chip chip--${chipHue[card]}`}>{cardById[card].name}</span>
+                      ))}
                     </span>
                   </li>
                 ))
               }
             </ol>
           </div>
-        </div>
-      </div>
-    </section>
+        </Tile>
 
-    <section class="section" id="limits" aria-labelledby="limits-h">
-      <div class="wrap">
-        <div class="grid">
-          <div class="span-5 split-text">
-            <h2 id="limits-h">What the tool cannot do yet</h2>
-            <ul class="rows limits">
-              {limits.map((item) => <li><span class="rows__name">{item.name}</span><p>{item.text}</p></li>)}
+        <Tile
+          id="safety"
+          title="Write checks"
+          copy='Every write passes an opcode allow-list, and nothing is sent until you add <span class="nowrap mono">--write</span>.'
+          hue="sky"
+          span={7}
+          delay={80}
+          link={{ href: site.protocolDoc, label: "PROTOCOL.md" }}
+        >
+          <div class="float">
+            <div class="win__bar">
+              <span class="win__name">Device write guard</span>
+              <span class="chip chip--green">5 checks</span>
+            </div>
+            <ul class="guard__rows">
+              {
+                guard.map((g) => (
+                  <li>
+                    <b>{g.name}</b>
+                    <small>{g.detail}</small>
+                    <span class={`chip chip--${g.hue}`}>{g.chip}</span>
+                  </li>
+                ))
+              }
             </ul>
-          </div>
-          <div class="frame frame--split span-6 start-7 idcard ui ui-idcard" role="img" aria-label="The one keyboard the tool has run on: a YUNZII B75 PRO MAX with USB ID 28E9:31C8, on a USB cable, under Windows.">
-            <div class="idcard__body" aria-hidden="true">
-              <p class="idcard__label">The one keyboard it has run on</p>
-              <p class="idcard__id">28E9<b>:</b>31C8</p>
-              <ul class="idcard__rows">
-                <li><span>Keyboard</span><span>YUNZII B75 PRO MAX</span></li>
-                <li><span>Connection</span><span>USB cable</span></li>
-                <li><span>System</span><span>Windows 10 or 11</span></li>
-              </ul>
+            <div class="guard__frame">
+              <p>One real frame, a time-sync announce. The first byte is the opcode.</p>
+              <p class="guard__hex mono"><b>40</b> 00 00 07 f6 02 00 a5 5a 09 00 03 c3 e1</p>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+        </Tile>
 
-    <section class="section" id="safety" aria-labelledby="safety-h">
-      <div class="wrap">
-        <div class="grid">
-          <div class="span-5 split-text">
-            <h2 id="safety-h">Safety checks on every keyboard write</h2>
-            <ul class="rows safety">
-              {safety.map((item) => <li><span class="rows__name">{item.name}</span><p>{item.text}</p></li>)}
+        <Tile id="limits" title="Tested hardware" copy="One B75 PRO MAX on a USB cable. Other YUNZII boards with a screen may work but are untested." hue="blue" span={6}>
+          <div class="float idcard">
+            <p class="idcard__label">USB ID of the keyboard it has run on</p>
+            <p class="idcard__id mono">28E9:31C8</p>
+            <ul class="idcard__rows">
+              <li><span>Keyboard</span><span>YUNZII B75 PRO MAX</span></li>
+              <li><span>Connection</span><span>USB cable only</span></li>
+              <li><span>System</span><span>Windows 10 or 11</span></li>
+              <li><span>2.4G and Bluetooth</span><span class="chip chip--gray">No screen channel</span></li>
+              <li><span>WhatsApp and Steam cards</span><span class="chip chip--orange">Untested</span></li>
             </ul>
           </div>
-          <div class="frame frame--square span-6 start-7 wire ui ui-wire" role="img" aria-label="A real frame as hex, a time-sync announce that starts with opcode 0x40, above the allow-list: 0x40 announce, 0x41 data and 0x42 finish are sent; 0xB0 to 0xB7, the bootloader and firmware opcodes, are blocked.">
-            <div class="wire__body" aria-hidden="true">
-              <p class="wire__label">One real frame, a time-sync announce</p>
-              <p class="wire__hex"><b>40</b> 00 00 07 f6 02 00 a5 5a 09 00 03 c3 e1</p>
-              <p class="wire__note">The first byte is the opcode.</p>
-              <p class="wire__label">The allow-list</p>
-              <ul class="wire__list">
-                {
-                  opcodes.map((op) => (
-                    <li data-state={op.state}>
-                      <code>{op.code}</code>
-                      <span>{op.name}</span>
-                      <em>{op.state}</em>
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+        </Tile>
 
-    <section class="section" id="questions" style="--h: 1; --hm: 2" aria-labelledby="questions-h">
-      <div class="wrap">
-        <div class="section-head">
+        <Tile id="hotkeys" title="Four hotkeys" copy="They work from any app while the tool runs." hue="yellow" span={6} delay={80}>
+          <div class="float">
+            <ul class="hotkeys">
+              {
+                hotkeys.map((hotkey) => (
+                  <li>
+                    <span>{hotkey.action}</span>
+                    <span class="hotkeys__keys">
+                      <kbd>Ctrl</kbd>
+                      <kbd>Alt</kbd>
+                      <kbd aria-label={hotkey.name}>{hotkey.key}</kbd>
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+            <p class="hotkeys__note">A picked card holds for 10 minutes, then the rotation comes back.</p>
+          </div>
+        </Tile>
+      </div>
+    </div>
+
+    <section class="wrap faq" id="questions" aria-labelledby="questions-h">
+      <div class="faq__grid">
+        <div>
           <h2 id="questions-h">Questions</h2>
+          <p class="faq__intro">Short answers. The README has the rest.</p>
         </div>
-        <div class="faq">
+        <div class="faq__list">
           {faqs.map((faq) => <div class="faq__item"><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}
         </div>
       </div>
     </section>
-
-    <section class="section" id="install" style="--h: 1; --hm: 2" aria-labelledby="install-h">
-      <div class="wrap">
-        <div class="grid">
-          <div class="span-5 split-text">
-            <h2 id="install-h">Install the tool with 7 commands</h2>
-            <p class="t-lead">Only the last command writes to the keyboard. The screen channel does not exist over 2.4G or Bluetooth, and only one program at a time can hold the interface.</p>
-            <ul class="rows rows--spec needs">
-              {requirements.map((item) => <li><span class="rows__name">{item.name}</span><span class="rows__value">{item.value}</span></li>)}
-            </ul>
-          </div>
-          <div class="span-6 start-7">
-            <InstallCommands client:visible />
-          </div>
-        </div>
-      </div>
-    </section>
-
   </main>
 
-  <footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
-    <div class="wrap">
-      <div class="closing__cta close--type">
-        <div class="section-head">
-          <h2 id="close-h">The tool's source is on GitHub</h2>
-          <p>MIT licensed. Runs on Windows 10 or 11 with Python 3.12 or newer.</p>
-        </div>
-        <a class="btn btn--primary btn--xl btn--wide" href={site.repo}>{site.action}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+  <footer class="wrap foot">
+    <div class="foot__cta tile--tint hue-blue">
+      <div>
+        <h2>The source is on GitHub</h2>
+        <p>MIT licensed. Windows 10 or 11, Python 3.12 or newer.</p>
       </div>
-      <div class="closing__links">
-        <div class="grid">
-          <div class="span-4 stack-4">
-            <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>{site.name}</a>
-            <p class="footer__lede">Live cards for the screen of one keyboard.</p>
-          </div>
-          <div class="span-2 footer__col">
-            <h3>Page</h3>
-            <ul>
-              <li><a href="#cards">Cards</a></li>
-              <li><a href="#themes">Themes</a></li>
-              <li><a href="#deck">Deck mode</a></li>
-              <li><a href="#limits">Limits</a></li>
-            </ul>
-          </div>
-          <div class="span-2 footer__col">
-            <h3>Setup</h3>
-            <ul>
-              <li><a href="#safety">Safety</a></li>
-              <li><a href="#questions">Questions</a></li>
-              <li><a href="#install">Install</a></li>
-            </ul>
-          </div>
-          <div class="span-2 footer__col">
-            <h3>Project</h3>
-            <ul>
-              <li><a href={site.protocolDoc}>PROTOCOL.md</a></li>
-              <li><a href={site.licenseDoc}>MIT license</a></li>
-            </ul>
-          </div>
-          <div class="span-2 footer__col">
-            <h3>Credits</h3>
-            <ul>
-              <li><a href="https://github.com/snackdriven/al80-lcd">snackdriven/al80-lcd</a></li>
-              <li><a href="https://codeberg.org/snokatt/yunlcd">snokatt/yunlcd</a></li>
-            </ul>
-          </div>
-        </div>
-        <div class="footer__legal">
-          <span>MIT license. {site.disclaimer}</span>
-          <span>Protocol groundwork by snackdriven/al80-lcd on GitHub and snokatt/yunlcd on Codeberg.</span>
-        </div>
+      <a class="btn btn--primary" href={site.repo} {...external}>{site.action}</a>
+    </div>
+    <div class="foot__cols">
+      <div>
+        <a class="logo" href="#main">{site.name}</a>
+        <p>Live cards for the screen of one keyboard.</p>
       </div>
+      <div>
+        <h3>Page</h3>
+        <ul>
+          <li><a href="#cards">Cards</a></li>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#deck">Deck mode</a></li>
+          <li><a href="#install">Install</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Project</h3>
+        <ul>
+          <li><a href={site.repo} {...external}>Repository</a></li>
+          <li><a href={site.protocolDoc} {...external}>PROTOCOL.md</a></li>
+          <li><a href={site.licenseDoc} {...external}>MIT license</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Credits</h3>
+        <ul>
+          <li><a href="https://github.com/snackdriven/al80-lcd" {...external}>snackdriven/al80-lcd</a></li>
+          <li><a href="https://codeberg.org/snokatt/yunlcd" {...external}>snokatt/yunlcd</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__legal">
+      <span>{site.disclaimer}</span>
+      <span>Protocol groundwork by snackdriven/al80-lcd and snokatt/yunlcd.</span>
     </div>
   </footer>
 </Base>

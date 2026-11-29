@@ -15,8 +15,8 @@ function CopyGlyph({ done }: { done: boolean }) {
   )
 }
 
-// The install steps as a terminal: every command is in the static HTML, each
-// with its own copy button, and one button copies all seven.
+// The install steps in a terminal window: every command is in the static
+// HTML, each with its own copy button, and one button copies all seven.
 export default function InstallCommands() {
   const [copied, setCopied] = useState<number | typeof ALL | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -35,9 +35,14 @@ export default function InstallCommands() {
   }
 
   return (
-    <div className="ic ui ui-term tw">
-      <div className="ic__bar">
-        <span className="ic__name">PowerShell</span>
+    <div className="ic float">
+      <div className="win__bar">
+        <span className="win__lights" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="win__name">PowerShell</span>
         <Button
           variant="ghost"
           size="sm"
@@ -45,15 +50,20 @@ export default function InstallCommands() {
           onClick={() => copy(installSteps.map((step) => step.command).join("\n"), ALL)}
         >
           <CopyGlyph done={copied === ALL} />
-          Copy all commands
+          Copy all
         </Button>
       </div>
       <ol className="ic__list">
         {installSteps.map((step, i) => (
           <li key={step.command} className="ic__step">
-            <span className="ic__label"># {step.label}</span>
+            <span className="ic__label mono"># {step.label}</span>
             <span className="ic__line">
-              <code className="ic__cmd">{step.command}</code>
+              <code className="ic__cmd mono">
+                <span className="ic__prompt" aria-hidden="true">
+                  &gt;{" "}
+                </span>
+                {step.command}
+              </code>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -67,7 +77,7 @@ export default function InstallCommands() {
           </li>
         ))}
       </ol>
-      <span className="ic__sr" role="status" aria-live="polite">
+      <span className="sr-only" role="status" aria-live="polite">
         {copied === null ? "" : "Copied to clipboard"}
       </span>
     </div>

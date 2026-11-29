@@ -1,0 +1,55 @@
+---
+// One frame of the bento: the picture on a tinted panel, then the title and
+// one sentence under it. The heading comes first in the DOM; the frame shows
+// it last. `tint` washes the whole frame instead of drawing a panel.
+interface Props {
+  id?: string
+  title: string
+  /** Trusted HTML from this page only, for a span that must not wrap. */
+  copy: string
+  hue?: "blue" | "sky" | "green" | "orange" | "yellow" | "pink"
+  span?: 4 | 5 | 6 | 7 | 8 | 12
+  height?: number
+  tint?: boolean
+  link?: { href: string; label: string }
+  delay?: number
+}
+
+const { id, title, copy, hue = "blue", span = 12, height, tint = false, link, delay = 0 } = Astro.props
+const headingId = id ? `${id}-h` : undefined
+const external = link?.href.startsWith("http")
+---
+
+<article
+  id={id}
+  class:list={["tile", "reveal", `hue-${hue}`, { "tile--tint": tint }]}
+  data-span={span}
+  style={`--d: ${delay}ms;${height ? ` --tile-h: ${height}px;` : ""}`}
+  aria-labelledby={headingId}
+>
+  <div class="tile__copy">
+    <div>
+      <h2 class="tile__title" id={headingId}>{title}</h2>
+      <p class="tile__desc" set:html={copy} />
+    </div>
+    {
+      link && (
+        <a class="tile__link" href={link.href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          {link.label}
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      )
+    }
+  </div>
+  {
+    tint ? (
+      <slot />
+    ) : (
+      <div class="tile__panel">
+        <slot />
+      </div>
+    )
+  }
+</article>
