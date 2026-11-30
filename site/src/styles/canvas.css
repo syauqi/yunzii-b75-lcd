@@ -382,7 +382,7 @@ kbd svg,
   margin: 0;
 }
 @media (min-width: 900px) {
-  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; }
+  .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 28px; }
 }
 .gallery__item { margin: 0; min-width: 0; }
 .gallery__item figcaption {

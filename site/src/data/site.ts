@@ -42,6 +42,8 @@ export type Card = {
   c2: string
   c3: string
   spark?: boolean
+  /** A free sample photo in public/photos (see docs/photos/CREDITS.md). */
+  photo?: string
   untested?: boolean
   alt: string
 }
@@ -58,7 +60,8 @@ export const cards: Card[] = [
     c1: "24 20 52",
     c2: "10 60 44",
     c3: "30 215 96",
-    alt: "Now playing card: Midnight Drive by Neon Harbor",
+    photo: "music.jpg",
+    alt: "Now playing card: Midnight Drive by Neon Harbor, over a blurred photo of a rainy city street at night",
   },
   {
     id: "weather",
@@ -98,7 +101,8 @@ export const cards: Card[] = [
     c1: "20 60 70",
     c2: "8 14 34",
     c3: "120 220 170",
-    alt: "Prayer card: next prayer Maghrib at 17:51",
+    photo: "prayer.jpg",
+    alt: "Prayer card: next prayer Maghrib at 17:51, over a photo of a mosque at sunset",
   },
   {
     id: "football",
@@ -111,7 +115,8 @@ export const cards: Card[] = [
     c1: "16 80 40",
     c2: "6 26 16",
     c3: "240 240 240",
-    alt: "Football card: next match NEW v MAN, Saturday 22:00",
+    photo: "football.jpg",
+    alt: "Football card: next match NEW v MAN, Saturday 22:00, over a photo of a floodlit stadium",
   },
   {
     id: "claude",
@@ -151,8 +156,9 @@ export const cards: Card[] = [
     c1: "30 46 80",
     c2: "10 12 26",
     c3: "102 192 244",
+    photo: "game.jpg",
     untested: true,
-    alt: "Game card: playing Hollow Garden on Steam",
+    alt: "Game card: playing Hollow Garden on Steam, over a photo of a foggy forest",
   },
   {
     id: "alert",
@@ -177,13 +183,14 @@ export const cards: Card[] = [
     c1: "150 70 40",
     c2: "40 16 40",
     c3: "255 200 87",
-    alt: "Daily picture card: Monday, 30 November",
+    photo: "daily.jpg",
+    alt: "Daily picture card: Monday, 30 November, over a photo of green hills under a blue sky",
   },
 ]
 
 export const cardById = Object.fromEntries(cards.map((card) => [card.id, card])) as Record<CardId, Card>
 
-export type ThemeId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H"
+export type ThemeId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
 
 export const themes: { id: ThemeId; name: string; look: string }[] = [
   { id: "A", name: "Poster", look: "a soft colour wash, a label pill and heavy white type" },
@@ -194,6 +201,7 @@ export const themes: { id: ThemeId; name: string; look: string }[] = [
   { id: "F", name: "Glass", look: "a frosted rounded panel over a blurred colour backdrop" },
   { id: "G", name: "E-ink", look: "black serif type on paper with a dithered picture tile" },
   { id: "H", name: "Neon", look: "a glowing outline frame and glowing type on a dark grid" },
+  { id: "I", name: "Canvas", look: "this site's look: a pale panel, a white card and dark type" },
 ]
 
 export const requirements = [

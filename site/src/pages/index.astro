@@ -181,15 +181,15 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
     <!-- Themes: an open gallery on the canvas. -->
     <section class="wrap section" id="themes" aria-labelledby="themes-h">
       <div class="section__head">
-        <h2 id="themes-h">Eight themes</h2>
+        <h2 id="themes-h">Nine themes</h2>
         <p>Every card can be drawn in any of them. You set one in config.json for all cards, or one per card.</p>
       </div>
       <div class="gallery">
         {
           themes.map((theme, i) => (
-            <figure class="gallery__item reveal" style={`--d: ${(i % 4) * 60}ms`}>
+            <figure class="gallery__item reveal" style={`--d: ${(i % 3) * 60}ms`}>
               <div class="screen">
-                <LcdCard card="crypto" theme={theme.id} />
+                <LcdCard card="music" theme={theme.id} />
               </div>
               <figcaption>
                 <b>{theme.name}</b> <span class="mono">theme {theme.id}</span>

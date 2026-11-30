@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cardById, themes, type CardId, type ThemeId } from "@/data/site"
+import { withBase } from "@/lib/base"
 import "./lcd-card.css"
 
 // One keyboard card, drawn in HTML and CSS so it stays sharp at any size.
@@ -60,6 +61,7 @@ export function LcdCard({ card, theme = "A", className, described = true }: Prop
     "--c2": c.c2,
     "--c3": c.c3,
     "--lcd-size": `${c.size}cqw`,
+    ...(c.photo ? { "--photo": `url("${withBase(`photos/${c.photo}`)}")` } : {}),
   } as CSSProperties
 
   return (
@@ -67,6 +69,7 @@ export function LcdCard({ card, theme = "A", className, described = true }: Prop
       className={className ? `lcd ui ui-lcd ${className}` : "lcd ui ui-lcd"}
       data-theme={theme}
       data-card={card}
+      data-photo={c.photo ? "" : undefined}
       style={style}
       role={described ? "img" : undefined}
       aria-label={described ? label : undefined}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
@@ -12,8 +12,8 @@ import { LcdCard } from "@/components/LcdCard"
 import { cardById, type CardId } from "@/data/site"
 import "./keyboard-demo.css"
 
-// The hero picture: the keyboard's screen as a small app window, running
-// the same rules as the daemon. The deck rotates on its own; the
+// The hero picture: the keyboard's top-right corner, drawn in CSS, inside a
+// small app window, running the same rules as the daemon. The deck rotates on its own; the
 // Ctrl+Alt+arrow keys (on the page or on a real keyboard) flip, pin and
 // switch pages; an interrupt card cuts in ahead of everything but a pin.
 // Card changes are instant, as they are on the device.
@@ -28,6 +28,19 @@ const INTERRUPT_MS = 5000
 const RESUME_MS = 12000
 
 type Mode = "rotation" | "picked" | "pinned"
+
+// Keycaps around the screen and knob, in cqw from the case's top-right
+// corner. Key legends are generic; the geometry is not measured.
+const U = 30
+const KEYS: { top: number; right: number; width: number; label?: string }[] = [
+  { top: 3.5, right: 93, width: U },
+  { top: 35.5, right: 3, width: U, label: "Del" },
+  { top: 35.5, right: 35, width: 56, label: "Backspace" },
+  { top: 35.5, right: 93, width: U },
+  { top: 67.5, right: 3, width: U, label: "PgUp" },
+  { top: 67.5, right: 35, width: 46, label: "\\" },
+  { top: 67.5, right: 83, width: U },
+]
 type Page = (typeof PAGES)[number]
 
 function Clock() {
@@ -40,7 +53,7 @@ function Clock() {
   const hh = now ? String(now.getHours()).padStart(2, "0") : "12"
   const mm = now ? String(now.getMinutes()).padStart(2, "0") : "00"
   return (
-    <div className="dev__own">
+    <div className="kb__own">
       <b>
         {hh}:{mm}
       </b>
@@ -181,20 +194,35 @@ export default function KeyboardDemo() {
       </div>
 
       <div
-        className="dev__screen screen"
+        className="kb"
         role="img"
-        aria-label={`The keyboard's screen shows: ${page === "pictures" ? card.alt : title}.`}
+        aria-label={`The keyboard's top-right corner. Its screen shows: ${page === "pictures" ? card.alt : title}.`}
+        style={{ "--glow": card.c3 } as CSSProperties}
       >
-        {page === "pictures" ? (
-          <LcdCard card={shown} described={false} />
-        ) : page === "gif" ? (
-          <div className="dev__own">
-            <b>GIF</b>
-            <span>Your own animation, stored on the keyboard</span>
+        <div className="kb__case">
+          {KEYS.map((k, i) => (
+            <div key={i} className="kb__key" style={{ top: `${k.top}cqw`, right: `${k.right}cqw`, width: `${k.width}cqw` }}>
+              {k.label && <span>{k.label}</span>}
+            </div>
+          ))}
+          <div className="kb__screen">
+            <div className="kb__glass">
+              {page === "pictures" ? (
+                <LcdCard card={shown} described={false} />
+              ) : page === "gif" ? (
+                <div className="kb__own">
+                  <b>GIF</b>
+                  <span>Your own animation, stored on the keyboard</span>
+                </div>
+              ) : (
+                <Clock />
+              )}
+            </div>
           </div>
-        ) : (
-          <Clock />
-        )}
+          <div className="kb__knob">
+            <div className="kb__knob-cap" />
+          </div>
+        </div>
       </div>
 
       <div className="dev__status">

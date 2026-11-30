@@ -158,7 +158,7 @@
 }
 
 .lcd[data-theme='B'] .lcd__main {
-  font-size: min(var(--lcd-size), 12.4cqw);
+  font-size: min(var(--lcd-size) * 0.78, 12.4cqw);
   font-weight: 800;
 }
 
@@ -583,4 +583,137 @@
   font-size: 6.4cqw;
   color: var(--neon);
   text-shadow: 0 0 2cqw rgb(255 79 154 / 0.8);
+}
+
+/* ---------- Photos ----------
+   A card with a photo (data-photo, --photo) shows it where the theme has a
+   picture: full bleed under A's fade, in the tile of B, G, H and I, blurred
+   behind F's glass. C keeps its mosaic, D and E draw no picture. */
+
+.lcd[data-theme='A'][data-photo] .lcd__bg {
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.08) 18%, rgb(0 0 0 / 0.42) 56%, rgb(0 0 0 / 0.86) 100%),
+    var(--photo) center / cover;
+}
+
+.lcd[data-theme='B'][data-photo] .lcd__tile {
+  background: var(--photo) center / cover;
+}
+
+.lcd[data-theme='F'][data-photo] .lcd__bg {
+  inset: -6cqw;
+  background: var(--photo) center / cover;
+  filter: blur(2.4cqw) saturate(1.4) brightness(0.82);
+}
+
+.lcd[data-theme='G'][data-photo] .lcd__tile {
+  background: var(--photo) center / cover;
+  filter: grayscale(1) contrast(1.9) brightness(1.05);
+}
+
+.lcd[data-theme='H'][data-photo] .lcd__tile {
+  background: linear-gradient(140deg, #14235a, #c2256a), var(--photo) center / cover;
+  background-blend-mode: color, normal;
+}
+
+/* ---------- I Canvas ----------
+   This site's look on the keyboard: a pale panel in the card's colour, a
+   white card standing on the bottom edge, a tinted chip and dark type. */
+
+.lcd[data-theme='I'] .lcd__face {
+  --ink: #1d2028;
+}
+
+.lcd[data-theme='I'] .lcd__bg {
+  inset: 0;
+  background:
+    radial-gradient(70cqw 50cqw at 100% 0%, rgb(var(--c3) / 0.26), rgb(var(--c3) / 0) 70%),
+    color-mix(in srgb, rgb(var(--c3)) 10%, #fff);
+}
+
+.lcd[data-theme='I'] .lcd__bg::after {
+  content: '';
+  position: absolute;
+  top: 4.4cqw;
+  right: 4cqw;
+  bottom: 0;
+  left: 4cqw;
+  border-radius: 5.6cqw 5.6cqw 0 0;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.35cqw rgb(29 32 40 / 0.07),
+    0 2.4cqw 5cqw rgb(36 44 64 / 0.14);
+}
+
+.lcd[data-theme='I'] .lcd__pill {
+  top: 9cqw;
+  left: 8.4cqw;
+  height: 8cqw;
+  gap: 1.6cqw;
+  padding: 0 3cqw 0 2.4cqw;
+  background: color-mix(in srgb, rgb(var(--c3)) 16%, #fff);
+  box-shadow: inset 0 0 0 0.35cqw color-mix(in srgb, rgb(var(--c3)) 32%, transparent);
+}
+
+.lcd[data-theme='I'] .lcd__icon {
+  width: 4.8cqw;
+  height: 4.8cqw;
+  color: color-mix(in srgb, rgb(var(--c3)) 55%, #000);
+}
+
+.lcd[data-theme='I'] .lcd__label {
+  font-size: 4.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, rgb(var(--c3)) 55%, #000);
+}
+
+.lcd[data-theme='I'] .lcd__spark {
+  top: 9cqw;
+  right: 8.4cqw;
+  width: 26cqw;
+  height: 9cqw;
+}
+
+.lcd[data-theme='I'] .lcd__spark polyline {
+  stroke: color-mix(in srgb, rgb(var(--c3)) 60%, #000);
+}
+
+.lcd[data-theme='I'][data-photo] .lcd__tile {
+  top: 8.2cqw;
+  right: 8.2cqw;
+  display: block;
+  width: 21cqw;
+  height: 21cqw;
+  border-radius: 3.8cqw;
+  background: var(--photo) center / cover;
+  box-shadow: 0 0 0 0.35cqw rgb(29 32 40 / 0.1);
+}
+
+.lcd[data-theme='I'] .lcd__text {
+  right: 8.4cqw;
+  bottom: 6.4cqw;
+  left: 8cqw;
+  gap: 2cqw;
+}
+
+.lcd[data-theme='I'] .lcd__main {
+  font-size: min(var(--lcd-size) * 0.82, 22cqw);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.lcd[data-theme='I'] .lcd__sub {
+  font-size: 6.6cqw;
+  font-weight: 500;
+  color: #6a6f7c;
+}
+
+/* Themes with a picture tile have a narrow text column: a long title wraps
+   to two lines there, as the keyboard renderer does. */
+.lcd:is([data-theme='B'], [data-theme='C'], [data-theme='G']) .lcd__main {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.02;
 }
