@@ -35,8 +35,9 @@ def _get_json(url: str, timeout: float = 10):
 
 
 def plain(text: str) -> str:
-    """Drop emoji and other symbols the card fonts cannot draw."""
-    return re.sub(r"[\U00010000-\U0010FFFF☀-➿︀-️‍]", "", text or "").strip()
+    """Drop emoji and other symbols the card fonts cannot draw, and fold line breaks and runs of
+    spaces into one space: a card line is one line (a multi-line message broke the renderer)."""
+    return re.sub(r"\s+", " ", re.sub(r"[\U00010000-\U0010FFFF☀-➿︀-️‍]", "", text or "")).strip()
 
 
 # --- media: Spotify, Chrome/YouTube, anything using Windows media controls ----
