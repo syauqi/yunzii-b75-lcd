@@ -1179,3 +1179,28 @@ li[data-state="on"] .stack__state {
 /* The studio's call to action, under the control panel. */
 .studio-cta { margin-top: 40px; }
 .studio-cta p { max-width: 62ch; }
+
+/* The hero's one-line announcement, above the headline. */
+.announce {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-bottom: 20px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  background: var(--fx-frame);
+  box-shadow: var(--fx-shadow);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--fx-ink-2);
+  text-decoration: none;
+  transition: transform 160ms var(--fx-ease-out);
+}
+.announce > span:nth-child(2) { min-width: 0; text-wrap: balance; }
+.announce svg { flex: none; width: 14px; height: 14px; color: var(--fx-accent-text); transition: transform 200ms var(--fx-ease-out); }
+.announce:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .announce:hover { color: var(--fx-ink); }
+  .announce:hover svg { transform: translate(1px, -1px); }
+}

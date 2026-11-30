@@ -88,6 +88,11 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
     <!-- Hero: copy on the canvas, the live screen in a frame beside it. -->
     <section class="wrap hero" aria-labelledby="hero-h">
       <div class="hero__copy">
+        <a class="announce" href={withBase("studio/")}>
+          <span class="chip chip--pink">New</span>
+          <span>Studio: GIFs on any YUNZII keyboard screen, in your browser</span>
+          <Fragment set:html={arrow} />
+        </a>
         <h1 id="hero-h">{site.headline}</h1>
         <p class="hero__lede">{site.lede}</p>
         <div class="hero__actions">
@@ -230,8 +235,9 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
         <div>
           <h3>Or skip the install</h3>
           <p>
-            The studio on this site sends pictures, text cards and GIFs to the keyboard and sets its clock, straight from Chrome or Edge.
-            Live cards still need the tool.
+            The studio on this site sends GIFs, pictures and text cards to a YUNZII keyboard's screen and sets its clock, straight from
+            Chrome or Edge. It works with the B75 PRO MAX and opens the AL80 and other YUNZII keyboards with a screen. Live cards still need
+            the tool.
           </p>
         </div>
         <a class="btn btn--primary" href={withBase("studio/")}>Open the studio</a>

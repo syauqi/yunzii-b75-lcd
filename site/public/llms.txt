@@ -1,8 +1,9 @@
 # yunzii-b75-lcd
 
-> An open source Python tool for Windows that puts live information on the built-in 160x96 colour screen of the YUNZII B75 PRO MAX mechanical keyboard, over USB (raw HID). MIT licensed. Unofficial: not affiliated with or endorsed by YUNZII.
+> Open source tools for the screens on YUNZII mechanical keyboards. A Python tool for Windows puts live information on the 160x96 colour screen of the YUNZII B75 PRO MAX over USB (raw HID). A browser studio sends GIFs, pictures and text cards to the B75 PRO MAX, the AL80 and other YUNZII keyboards with a screen, from Chrome or Edge with nothing to install. MIT licensed. Unofficial: not affiliated with or endorsed by YUNZII.
 
 - Site: https://syauqi.github.io/yunzii-b75-lcd/
+- Studio: https://syauqi.github.io/yunzii-b75-lcd/studio/
 - Source: https://github.com/syauqi/yunzii-b75-lcd
 - Protocol notes: https://github.com/syauqi/yunzii-b75-lcd/blob/main/PROTOCOL.md
 
@@ -36,7 +37,15 @@ There are 9 interchangeable card themes, set in config.json: A Poster, B Split, 
 
 ## Studio
 
-https://syauqi.github.io/yunzii-b75-lcd/studio/ drives the screen from Chrome or Edge through WebHID, with nothing to install. It sends a picture or a text card to the picture page, sends an animation to the GIF page, switches pages and sets the clock. Files are resized in the browser tab and go straight to the keyboard. It uses a TypeScript port of protocol.py that CI checks byte for byte against the Python one, with the same opcode allow-list and bootloader block. Live cards need the Python tool.
+https://syauqi.github.io/yunzii-b75-lcd/studio/ drives a YUNZII keyboard's screen from Chrome or Edge through WebHID, with nothing to install. It sends an animation (GIF, animated WebP or PNG) to the GIF page, sends a picture or a text card to the picture page, switches pages and sets the clock. Text cards have four styles (Poster, Sign, Status, Light) and six templates. Files are resized in the browser tab and go straight to the keyboard. It uses a TypeScript port of protocol.py that CI checks byte for byte against the Python one, with the same opcode allow-list and bootloader block. Live cards need the Python tool.
+
+Keyboards the studio connects to (USB IDs and screen sizes from YUNZII's own web app, via snokatt/yunlcd):
+
+- YUNZII B75 PRO MAX, 28E9:31C8, 160x96 screen: tested.
+- YUNZII AL80, 28E9:30AF, 96x160 screen: the same commands work in other open source tools.
+- Nine more YUNZII keyboards, names not known yet (product IDs 3101, 31AA, 3191, 0920, 3192, 31BC, 31CD, 31B4, 31CF), with 160x96, 160x80, 128x128 or 240x135 screens: untested; the studio asks before it uses one.
+
+How to put a GIF on a YUNZII keyboard's screen: open the studio in Chrome or Edge, plug the keyboard in by cable, click Connect keyboard and choose a GIF on the Animation tab.
 
 ## Safety
 

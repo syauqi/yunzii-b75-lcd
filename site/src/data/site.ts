@@ -4,9 +4,9 @@ export const site = {
   repo: "https://github.com/syauqi/yunzii-b75-lcd",
   protocolDoc: "https://github.com/syauqi/yunzii-b75-lcd/blob/main/PROTOCOL.md",
   licenseDoc: "https://github.com/syauqi/yunzii-b75-lcd/blob/main/LICENSE",
-  title: "yunzii-b75-lcd: custom display for the YUNZII B75 PRO MAX screen",
+  title: "YUNZII B75 PRO MAX screen: live cards, GIFs and a browser studio",
   description:
-    "Open source Python tool for Windows that puts now playing, weather, crypto price, prayer times, football scores and alerts on the YUNZII B75 PRO MAX keyboard's LCD, over USB.",
+    "Open source tools for YUNZII keyboard screens. Live cards for the B75 PRO MAX on Windows: now playing, weather, prices, prayer times, scores and alerts. And a studio that sends GIFs, pictures and text to YUNZII keyboards like the AL80 from Chrome or Edge.",
   headline: "Custom display for the YUNZII B75 PRO MAX screen",
   lede: "yunzii-b75-lcd is an open source Python tool for Windows. It draws now playing, weather, prices, prayer times, scores and alerts on the keyboard's 160 x 96 LCD, over the USB cable.",
   disclaimer: "Unofficial. Not affiliated with or endorsed by YUNZII.",
@@ -302,7 +302,13 @@ export const faqs: Faq[] = [
     id: "keyboards",
     question: "Which keyboards work?",
     answer:
-      "It has been tested on the B75 PRO MAX only. Sibling YUNZII boards with a screen use the same protocol family and may work, but they are untested.",
+      "The live cards are tested on the B75 PRO MAX. The studio connects to every YUNZII keyboard with a screen that YUNZII's own web app knows: the B75 PRO MAX, which is tested, the AL80, which other open source tools drive with the same commands, and nine more that nobody has tried with it yet.",
+  },
+  {
+    id: "gif",
+    question: "How do I put a GIF on my YUNZII keyboard's screen?",
+    answer:
+      "Open the studio on this site in Chrome or Edge, plug the keyboard in by cable and click Connect keyboard. On the Animation tab, choose a GIF: the studio fits it to the screen and sends it to the keyboard's GIF page. You do not need the YUNZII app.",
   },
   {
     id: "app",

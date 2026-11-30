@@ -13,6 +13,9 @@ It is a Python program for Windows. It talks to the keyboard over the USB cable 
 
 [Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Studio, no install](https://syauqi.github.io/yunzii-b75-lcd/studio/) · [Install](#install) · [Control panel](#control-panel) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
 
+> [!TIP]
+> **New: the Studio.** Send GIFs, pictures and text cards to a YUNZII keyboard's screen straight from Chrome or Edge, with nothing to install. It works with the B75 PRO MAX and connects to the AL80 and the other YUNZII keyboards with a screen. **[Open the studio](https://syauqi.github.io/yunzii-b75-lcd/studio/)**
+
 This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 
 ## What it shows
@@ -135,7 +138,17 @@ The built page is in `b75lcd/web`, so you do not need Node to run it. To change 
 
 ## Studio, no install
 
-[The studio](https://syauqi.github.io/yunzii-b75-lcd/studio/) is a page on the website that talks to the keyboard straight from Chrome or Edge through WebHID. It sends a picture or a text card to the picture page, sends a GIF to the GIF page, switches pages and sets the clock. Nothing is installed, and the files you pick are resized in the browser tab and sent from there to the keyboard.
+[The studio](https://syauqi.github.io/yunzii-b75-lcd/studio/) is a page on the website that talks to a YUNZII keyboard straight from Chrome or Edge through WebHID. It sends a GIF to the GIF page, sends a picture or a text card to the picture page, switches pages and sets the clock. Text cards come in four styles (Poster, Sign, Status, Light) with six templates to start from. Nothing is installed, and the files you pick are resized in the browser tab and sent from there to the keyboard.
+
+It connects to every YUNZII keyboard with a screen that YUNZII's own web app knows, and draws at that keyboard's screen size. The list of USB IDs and sizes comes from [snokatt/yunlcd](https://codeberg.org/snokatt/yunlcd), which took it from the web app.
+
+| Keyboard | USB ID | Screen | Status |
+|---|---|---|---|
+| YUNZII B75 PRO MAX | `28E9:31C8` | 160 × 96 | Tested with the studio and the Python tool |
+| YUNZII AL80 | `28E9:30AF` | 96 × 160 | Same commands work in other open source tools; not tried with the studio |
+| Nine more, names not known yet | `3101`, `31AA`, `3191`, `0920`, `3192`, `31BC`, `31CD`, `31B4`, `31CF` | 160 × 96, 160 × 80, 128 × 128 or 240 × 135 | Untested: the studio asks before it uses one |
+
+If your keyboard connects and works, [open an issue](https://github.com/syauqi/yunzii-b75-lcd/issues/new) with its name and USB ID so the list can show it.
 
 It builds its reports with [`site/src/lib/b75/protocol.ts`](site/src/lib/b75/protocol.ts), a port of `protocol.py` with the same opcode allow-list and bootloader block. CI checks it byte for byte against the Python code before every deploy (`node scripts/protocol.test.ts` in `site/`).
 
@@ -221,7 +234,10 @@ No. The screen interface only exists on the USB cable.
 The opcodes that could are blocked, and it never writes firmware. The open question is flash wear from picture uploads, which is why uploads are capped and most card changes do not upload anything.
 
 **Which keyboards does it support?**
-The B75 PRO MAX is the only one tested. Other YUNZII boards with a screen, such as the AL80, use the same protocol family, so they may work after changing the product ID and screen size in `b75lcd/protocol.py`. That is untested.
+The Python tool and its live cards are tested on the B75 PRO MAX only. Other YUNZII boards with a screen, such as the AL80, use the same protocol family, so the tool may work after changing the product ID and screen size in `b75lcd/protocol.py`. That is untested. [The studio](https://syauqi.github.io/yunzii-b75-lcd/studio/) already connects to all of them; see [Studio, no install](#studio-no-install).
+
+**How do I put a GIF on my YUNZII keyboard's screen?**
+Open [the studio](https://syauqi.github.io/yunzii-b75-lcd/studio/) in Chrome or Edge, plug the keyboard in by cable, click Connect keyboard and choose a GIF on the Animation tab. It fits the GIF to the screen and sends it to the keyboard's GIF page. The YUNZII app is not needed.
 
 **Do I need the YUNZII software?**
 No. Close the web configurator while this runs, because both want the same interface.
