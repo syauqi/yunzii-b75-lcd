@@ -27,7 +27,33 @@ const MAX_ATTEMPTS = 6
 const FILTER = { vendorId: VID, productId: PID, usagePage: USAGE_PAGE, usage: USAGE }
 
 const hid = (): HID | undefined => (navigator as Navigator & { hid?: HID }).hid
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// A page in a background tab gets its setTimeout slowed to once a second or less, which
+// would stretch a GIF upload from minutes to hours. A worker's timers keep time, so the
+// pauses between reports run there.
+let clock: Worker | null | undefined
+let tick = 0
+const due = new Map<number, () => void>()
+function sleep(ms: number): Promise<void> {
+  if (clock === undefined) {
+    try {
+      const code = "onmessage = (e) => setTimeout(() => postMessage(e.data[0]), e.data[1])"
+      clock = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })))
+      clock.onmessage = (e: MessageEvent<number>) => {
+        due.get(e.data)?.()
+        due.delete(e.data)
+      }
+    } catch {
+      clock = null
+    }
+  }
+  if (!clock) return new Promise((r) => setTimeout(r, ms))
+  const id = ++tick
+  const worker = clock
+  return new Promise((r) => {
+    due.set(id, r)
+    worker.postMessage([id, ms])
+  })
+}
 const isScreen = (d: HIDDevice) =>
   d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === USAGE_PAGE && c.usage === USAGE)
 
@@ -110,11 +136,8 @@ export class Keyboard {
       const left = deadline - performance.now()
       if (left <= 0) return null
       await new Promise<void>((resolve) => {
-        const t = setTimeout(resolve, left)
-        this.wake = () => {
-          clearTimeout(t)
-          resolve()
-        }
+        this.wake = resolve
+        sleep(left).then(resolve)
       })
       this.wake = null
     }
