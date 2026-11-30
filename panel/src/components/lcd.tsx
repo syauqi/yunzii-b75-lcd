@@ -10,7 +10,7 @@ export function Lcd({
   className,
 }: {
   card: string
-  theme: string
+  theme?: string
   version: number
   label: string
   className?: string

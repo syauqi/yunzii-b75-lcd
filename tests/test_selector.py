@@ -62,5 +62,19 @@ class SelectorTest(unittest.TestCase):
         self.assertEqual(s.choose(ALL | {"claude", "media"}, 0), "crypto")
 
 
+    def test_panel_show_holds_the_card_past_music_and_interrupts(self):
+        s = Selector(CFG)
+        have = ALL | {"media", "claude"}
+        self.assertEqual(s.show("crypto", have, 0), "crypto")
+        self.assertEqual(s.choose(have, 1), "crypto")  # the Claude card on screen is dismissed
+        self.assertEqual(s.choose(have | {"alert"}, 2), "alert")  # a new interrupt still breaks in
+        self.assertEqual(s.choose(have, 601), "media")  # after ten minutes; the dismissed Claude card stays dismissed
+
+    def test_panel_show_ignores_a_card_with_nothing_to_show(self):
+        s = Selector(CFG)
+        self.assertIsNone(s.show("whatsapp", ALL, 0))
+        self.assertEqual(s.choose(ALL, 1), "weather")
+
+
 if __name__ == "__main__":
     unittest.main()

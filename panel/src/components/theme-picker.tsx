@@ -57,7 +57,7 @@ export function ThemePicker({
         <CardTitle>Theme</CardTitle>
         <CardDescription>Every card is drawn in this look.</CardDescription>
         <CardAction>
-          <Button size="sm" disabled={!changed} onClick={() => setConfirm(true)}>
+          <Button size="sm" disabled={!changed || status.gif.state === "running"} onClick={() => setConfirm(true)}>
             Use {name(picked)}
           </Button>
         </CardAction>

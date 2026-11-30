@@ -51,6 +51,24 @@ EVENT_CARDS = INTERRUPTS + LIVE
 GRACE = {"interrupt": 5.0, "live": 120.0}  # seconds an ended event card keeps its slot (pause/resume is not a re-upload)
 PAGES = ["picture", "gif", "home"]
 
+# The control panel talks to the daemon through small files: each one is a command, read
+# and deleted on the next tick and handled like a hotkey. The daemon answers in NOW_FILE.
+COMMAND_DIR = sources.STATE_DIR / "commands"
+NOW_FILE = sources.STATE_DIR / "now.json"
+
+
+def _read_commands() -> list[dict]:
+    out = []
+    if not COMMAND_DIR.exists():
+        return out
+    for f in sorted(COMMAND_DIR.glob("*.json")):
+        try:
+            out.append(json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        f.unlink(missing_ok=True)
+    return out
+
 
 def load_config() -> dict:
     """Read config.json, creating it from config.example.json on first run."""
@@ -194,6 +212,18 @@ class Selector:
             self.rot_at = now
         return rot[self.rot_index % len(rot)]
 
+    def show(self, card: str, have, now: float) -> str | None:
+        """The user picked this card (from the panel): hold it like a hotkey pick."""
+        if card not in have:
+            return None
+        self.manual = card
+        self.manual_until = now + 600
+        self.forced = True
+        self.dismissed = {n for n in INTERRUPTS if n in have} - {card}
+        if self.pinned:
+            self.pinned = card
+        return card
+
     def step(self, delta: int, have, current: str | None, now: float) -> str | None:
         order = self.order(have)
         if not order:
@@ -207,6 +237,25 @@ class Selector:
         if self.pinned:
             self.pinned = self.manual
         return self.manual
+
+
+_now_last: str | None = None
+
+
+def _write_now(current, page, selector, have) -> None:
+    """What is on screen and what could be, for the control panel. Written only on change."""
+    global _now_last
+    left = max(0, int(selector.manual_until - time.monotonic())) if selector.manual else 0
+    state = {"current": current, "page": page, "pinned": selector.pinned, "picked": selector.manual,
+             "picked_for": left // 30 * 30, "available": sorted(have)}
+    text = json.dumps(state)
+    if text != _now_last:
+        try:
+            sources.STATE_DIR.mkdir(exist_ok=True)
+            NOW_FILE.write_text(text, encoding="utf-8")
+            _now_last = text
+        except OSError:
+            pass
 
 
 # --- global hotkeys --------------------------------------------------------------
@@ -289,9 +338,35 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
         try:
             have = dict(refresher.cards)
             mono = time.monotonic()
+            for c in _read_commands():  # from the control panel
+                cmd = c.get("cmd")
+                if cmd == "show" and c.get("card") in have:
+                    events.put(("show", c["card"]))
+                elif cmd in ("next", "prev", "pin", "unpin"):
+                    events.put(cmd)
+                elif cmd == "page" and c.get("page") in PAGES:
+                    events.put(("page", c["page"]))
+                elif cmd == "show":
+                    log(f"panel: {c.get('card')} card has nothing to show right now")
             while not events.empty():
                 ev = events.get()
-                if ev in ("next", "prev"):
+                if isinstance(ev, tuple) and ev[0] == "show":
+                    picked = selector.show(ev[1], have, mono)
+                    log(f"panel show: {picked}")
+                elif ev == "unpin":
+                    selector.pinned = None
+                    log("panel: unpinned")
+                elif isinstance(ev, tuple) and ev[0] == "page":
+                    if ev[1] != page:
+                        page = ev[1]
+                        if write and page != "picture":
+                            with Device(armed=True) as dev:
+                                dev.run(tx_page(page))  # page switch: no flash write
+                        if page == "picture":
+                            repush = True  # back from another page: upload once so the slot on screen is known
+                            selector.forced = True
+                        log(f"panel page: keyboard on {page} page" + ("" if page == "picture" else ", pushes paused"))
+                elif ev in ("next", "prev"):
                     picked = selector.step(1 if ev == "next" else -1, have, current, mono)
                     log(f"hotkey {ev}: {picked}")
                 elif ev == "pin":
@@ -307,6 +382,7 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
                         selector.forced = True
                     log(f"hotkey page: keyboard on {page} page" + ("" if page == "picture" else ", pushes paused"))
             name = selector.choose(have, mono)
+            _write_now(name, page, selector, have)
             if name != current:
                 current = name
                 if verbose:

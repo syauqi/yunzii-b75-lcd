@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Toaster } from "@/components/ui/sonner"
+import { AdvancedCard } from "@/components/advanced-card"
 import { AlertCard } from "@/components/alert-card"
+import { GifCard } from "@/components/gif-card"
 import { LogCard } from "@/components/log-card"
 import { NowShowing } from "@/components/now-showing"
 import { PicturesCard } from "@/components/pictures-card"
@@ -12,12 +14,14 @@ import { ThemePicker } from "@/components/theme-picker"
 import { api, type Status } from "@/lib/api"
 
 const POLL_MS = 3000
+const POLL_BUSY_MS = 800
 
 export function App() {
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Bumped when what the cards show may have changed, so previews reload.
   const [version, setVersion] = useState(0)
+  const busyRef = useRef(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -32,14 +36,18 @@ export function App() {
   useEffect(() => {
     refresh()
     const poll = setInterval(() => document.visibilityState === "visible" && refresh(), POLL_MS)
+    const busy = setInterval(() => document.visibilityState === "visible" && busyRef.current && refresh(), POLL_BUSY_MS)
     const previews = setInterval(() => document.visibilityState === "visible" && setVersion((v) => v + 1), 30000)
     return () => {
       clearInterval(poll)
+      clearInterval(busy)
       clearInterval(previews)
     }
   }, [refresh])
 
-  const showing = status?.deck.showing
+  // Poll faster while a GIF is uploading, so the progress bar moves.
+  busyRef.current = status?.gif.state === "running"
+  const showing = status?.now.current ?? status?.deck.showing
   const theme = status?.theme
   useEffect(() => setVersion((v) => v + 1), [showing, theme])
 
@@ -72,8 +80,12 @@ export function App() {
           <div className="flex flex-col gap-5 lg:col-span-5">
             <AlertCard />
             <RotationCard status={status} onStatus={update} />
+            <GifCard job={status.gif} />
             <PicturesCard status={status} version={version} onStatus={update} onChanged={() => setVersion((v) => v + 1)} />
             <LogCard lines={status.log} />
+          </div>
+          <div className="lg:col-span-12">
+            <AdvancedCard status={status} onStatus={update} />
           </div>
         </main>
       ) : (

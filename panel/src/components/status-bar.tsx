@@ -7,6 +7,7 @@ import { api, type Status } from "@/lib/api"
 
 export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: Status) => void }) {
   const { today, cap } = status.uploads
+  const sending = status.gif.state === "running"
 
   async function act(action: "start" | "stop" | "restart") {
     const labels = { start: "Starting", stop: "Stopping", restart: "Restarting" }
@@ -31,7 +32,7 @@ export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: 
 
       <Badge variant={status.running ? "secondary" : "outline"}>
         <span className={status.running ? "size-1.5 rounded-full bg-chart-3" : "size-1.5 rounded-full bg-muted-foreground"} />
-        {status.running ? "Running" : "Stopped"}
+        {sending ? "Sending a GIF" : status.running ? "Running" : "Stopped"}
       </Badge>
 
       <div className="flex min-w-44 flex-1 flex-col gap-1.5 sm:max-w-64">
@@ -47,17 +48,17 @@ export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: 
       <div className="ml-auto flex gap-2">
         {status.running ? (
           <>
-            <Button variant="outline" size="sm" onClick={() => act("restart")}>
+            <Button variant="outline" size="sm" disabled={sending} onClick={() => act("restart")}>
               <RotateCwIcon data-icon="inline-start" />
               Restart
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => act("stop")}>
+            <Button variant="ghost" size="sm" disabled={sending} onClick={() => act("stop")}>
               <SquareIcon data-icon="inline-start" />
               Stop
             </Button>
           </>
         ) : (
-          <Button size="sm" onClick={() => act("start")}>
+          <Button size="sm" disabled={sending} onClick={() => act("start")}>
             <PlayIcon data-icon="inline-start" />
             Start
           </Button>

@@ -27,7 +27,9 @@ from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
-from . import daemon, providers, sources, themes
+from . import cards, daemon, providers, sources, themes
+from .device import Device
+from .protocol import GIF_MAX_FRAMES, tx_gif
 from .themes import THEMES, Spec
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -107,9 +109,19 @@ def daemon_running() -> bool:
     return _python_alive(pid)
 
 
+_device_busy = threading.Event()  # set while a GIF upload has the keyboard open
+
+
+def _not_busy() -> None:
+    if _device_busy.is_set():
+        raise ValueError("a GIF upload is using the keyboard; wait for it to finish")
+
+
 def start_daemon() -> None:
+    _not_busy()
     if daemon_running():
         return
+    daemon.log("panel: starting the daemon")
     exe = Path(sys.executable)
     windowless = exe.with_name("pythonw.exe")
     flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS, NEW_PROCESS_GROUP, NO_WINDOW
@@ -123,6 +135,8 @@ def start_daemon() -> None:
 
 
 def stop_daemon() -> None:
+    _not_busy()
+    daemon.log("panel: stopping the daemon")
     daemon.stop_running()
     for _ in range(40):
         if not daemon_running():
@@ -164,6 +178,33 @@ def write_config(update) -> dict:
 def _theme_key(cfg) -> str:
     t = cfg.get("theme", "A")
     return (t.get("default", "A") if isinstance(t, dict) else str(t)).upper()
+
+
+def _theme_overrides(cfg) -> dict:
+    t = cfg.get("theme", "A")
+    return {k: str(v).upper() for k, v in t.items() if k != "default"} if isinstance(t, dict) else {}
+
+
+def _set_theme(cfg, default: str | None = None, overrides: dict | None = None) -> None:
+    default = default or _theme_key(cfg)
+    overrides = _theme_overrides(cfg) if overrides is None else overrides
+    cfg["theme"] = {"default": default, **overrides} if overrides else default
+
+
+def _now() -> dict:
+    try:
+        return json.loads(daemon.NOW_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def send_command(cmd: str, **extra) -> None:
+    """Hand a command to the daemon; it is read on its next tick, like a hotkey."""
+    daemon.COMMAND_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{time.time_ns()}-{secrets.token_hex(3)}.json"
+    tmp = daemon.COMMAND_DIR / (name + ".tmp")
+    tmp.write_text(json.dumps({"cmd": cmd, **extra}), encoding="utf-8")
+    tmp.replace(daemon.COMMAND_DIR / name)
 
 
 def _uploads(cfg) -> dict:
@@ -214,6 +255,18 @@ def status() -> dict:
             for cid, (name, group) in CARDS.items()
         ],
         "log": _log_tail(),
+        "now": _now() if daemon_running() else {},
+        "theme_overrides": {cid: _theme_overrides(cfg)[KIND.get(cid, cid)] for cid in CARDS
+                            if KIND.get(cid, cid) in _theme_overrides(cfg)},
+        "settings": {
+            "location": cfg.get("location") or {},
+            "crypto": cfg.get("crypto") or {},
+            "football": cfg.get("football") or {},
+            "whatsapp": {k: (cfg.get("whatsapp") or {}).get(k) for k in ("sender", "minutes", "show_message")},
+            "push": cfg.get("push") or {},
+            "refresh_minutes": cfg.get("refresh_minutes", 60),
+        },
+        "gif": dict(_gif),
     }
 
 
@@ -230,7 +283,8 @@ def live_spec(card: str) -> tuple[Spec, bool]:
     if fn:
         with _spec_lock:
             at, cached = _spec_cache.get(card, (0.0, None))
-        if time.time() - at < max(ttl, 60):
+        keep = 600 if card in ("weather", "crypto", "prayer", "football", "match") else 60
+        if time.time() - at < max(ttl, keep):
             spec = cached
         else:
             try:
@@ -278,6 +332,154 @@ def save_background(card: str, data: bytes) -> str:
 def clear_background(card: str) -> None:
     kind = KIND.get(card, card)
     write_config(lambda cfg: (cfg.get("backgrounds") or {}).pop(kind, None))
+
+
+# --- GIF page ---------------------------------------------------------------
+
+GIF_SOURCE = sources.STATE_DIR / "gif-source"
+GIF_PREVIEW = sources.STATE_DIR / "gif-preview.gif"
+_gif = {"state": "idle", "done": 0, "total": 0, "message": ""}
+_gif_lock = threading.Lock()
+
+
+def _gif_estimate(frames: int) -> dict:
+    # About 2.6 s a frame (570 reports plus 30 ms after each 1 KB bank), and a 3 s pause
+    # every 16 frames for the display module to catch up.
+    return {"seconds": round(frames * 2.6 + 3 * (-(-frames // 16)) + 2), "flash_kb": frames * 30}
+
+
+def gif_inspect(data: bytes, max_frames: int) -> dict:
+    if len(data) > MAX_UPLOAD:
+        raise ValueError("the file is larger than 15 MB")
+    max_frames = max(1, min(GIF_MAX_FRAMES, int(max_frames)))
+    try:
+        frames, fps, total = cards.gif_frames(io.BytesIO(data), max_frames)
+    except Exception:
+        raise ValueError("that file is not an animation or picture Pillow can read") from None
+    sources.STATE_DIR.mkdir(exist_ok=True)
+    GIF_SOURCE.write_bytes(data)
+    frames[0].save(GIF_PREVIEW, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0)
+    return {"frames": len(frames), "source_frames": total, "fps": fps, **_gif_estimate(len(frames))}
+
+
+def gif_reinspect(max_frames: int) -> dict:
+    if not GIF_SOURCE.exists():
+        raise ValueError("choose an animation first")
+    return gif_inspect(GIF_SOURCE.read_bytes(), max_frames)
+
+
+def _gif_job(max_frames: int, fps: int | None) -> None:
+    was_running = daemon_running()
+    try:
+        frames, auto_fps, _ = cards.gif_frames(GIF_SOURCE, max_frames)
+        steps = tx_gif([cards.to_rgb565(f) for f in frames], fps or auto_fps)
+        with _gif_lock:
+            _gif.update(state="running", done=0, total=len(steps), message="Pausing the daemon")
+        if was_running:
+            stop_daemon()
+        _device_busy.set()
+        if daemon_running():
+            raise RuntimeError("the daemon is still running; not sending")
+        with _gif_lock:
+            _gif["message"] = f"Sending {len(frames)} frames"
+        with Device(armed=True) as dev:
+            for i in range(0, len(steps), 120):
+                dev.run(steps[i : i + 120])
+                with _gif_lock:
+                    _gif["done"] = min(len(steps), i + 120)
+        with _gif_lock:
+            _gif.update(state="done", message=f"Sent {len(frames)} frames to the GIF page")
+        daemon.log(f"panel: uploaded a {len(frames)}-frame GIF to the GIF page")
+        send_command("page", page="gif")  # show it; the daemon pauses card uploads on that page
+    except Exception as e:
+        with _gif_lock:
+            _gif.update(state="error", message=f"{type(e).__name__}: {e}")
+        daemon.log(f"panel: GIF upload failed: {e}")
+    finally:
+        _device_busy.clear()
+        if was_running:
+            start_daemon()
+
+
+def gif_send(max_frames: int, fps: int | None) -> None:
+    if not GIF_SOURCE.exists():
+        raise ValueError("choose an animation first")
+    with _gif_lock:
+        if _gif["state"] == "running":
+            raise ValueError("an upload is already running")
+        _gif.update(state="running", done=0, total=0, message="Preparing the frames")
+    max_frames = max(1, min(GIF_MAX_FRAMES, int(max_frames)))
+    fps = max(1, min(60, int(fps))) if fps else None
+    threading.Thread(target=_gif_job, args=(max_frames, fps), daemon=True).start()
+
+
+# --- advanced settings ------------------------------------------------------
+
+def _num(v, lo, hi, kind=float):
+    try:
+        n = kind(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"{v!r} is not a number") from None
+    if not lo <= n <= hi:
+        raise ValueError(f"{n} is outside {lo} to {hi}")
+    return n
+
+
+def _text(v, limit, pattern=None):
+    import re
+
+    t = str(v or "").strip()[:limit]
+    if pattern and t and not re.fullmatch(pattern, t):
+        raise ValueError(f"{t!r} is not valid here")
+    return t
+
+
+def apply_settings(cfg: dict, data: dict) -> None:
+    if "location" in data:
+        loc = data["location"] or {}
+        cfg["location"] = {"name": _text(loc.get("name"), 40), "lat": _num(loc.get("lat"), -90, 90),
+                           "lon": _num(loc.get("lon"), -180, 180)}
+    if "crypto" in data:
+        c = data["crypto"] or {}
+        cfg["crypto"] = {"coin": _text(c.get("coin"), 60, r"[a-z0-9-]+") or "bitcoin",
+                         "symbol": _text(c.get("symbol"), 10) or "BTC",
+                         "currency": _text(c.get("currency"), 6, r"[a-z]{3,6}") or "usd"}
+    if "football" in data:
+        f = data["football"] or {}
+        cfg["football"] = {"league": _text(f.get("league"), 20, r"[a-z0-9.]+") or "eng.1",
+                           "team_id": int(_num(f.get("team_id"), 1, 10_000_000, int)),
+                           "name": _text(f.get("name"), 40)}
+    if "whatsapp" in data:
+        w = data["whatsapp"] or {}
+        cur = cfg.setdefault("whatsapp", {})
+        if "sender" in w:
+            cur["sender"] = _text(w.get("sender"), 80)
+        if "minutes" in w:
+            cur["minutes"] = int(_num(w.get("minutes"), 1, 60, int))
+        if "show_message" in w:
+            cur["show_message"] = bool(w.get("show_message"))
+    if "push" in data:
+        p = data["push"] or {}
+        cur = cfg.setdefault("push", {})
+        if "daily_cap" in p:
+            cur["daily_cap"] = int(_num(p.get("daily_cap"), 10, 1000, int))
+        if "reserve_for_alerts" in p:
+            cur["reserve_for_alerts"] = int(_num(p.get("reserve_for_alerts"), 0, 100, int))
+        if "min_gap_seconds" in p:
+            cur["min_gap_seconds"] = _num(p.get("min_gap_seconds"), 2, 600)
+    if "refresh_minutes" in data:
+        cfg["refresh_minutes"] = int(_num(data["refresh_minutes"], 5, 1440, int))
+    if "theme_overrides" in data:
+        keys = {k for k, _, _ in THEMES}
+        over = {}
+        for card, theme in (data["theme_overrides"] or {}).items():
+            if card not in CARDS:
+                raise ValueError(f"unknown card {card}")
+            if theme:
+                if str(theme).upper() not in keys:
+                    raise ValueError(f"unknown theme {theme}")
+                over[KIND.get(card, card)] = str(theme).upper()
+        _set_theme(cfg, overrides=over)
 
 
 # --- HTTP -----------------------------------------------------------------
@@ -329,7 +531,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(403, "not allowed")
             return False
         given = self.headers.get("X-Panel-Token", "")
-        if not given and self.command == "GET" and urlparse(self.path).path == "/api/preview":
+        if not given and self.command == "GET" and urlparse(self.path).path in ("/api/preview", "/api/gif/preview"):
             given = (parse_qs(urlparse(self.path).query).get("t") or [""])[0]  # <img> cannot send headers
         if not secrets.compare_digest(given, TOKEN):
             self._error(401, "missing or wrong token: reload the page")
@@ -344,9 +546,15 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(url.query)
             if url.path == "/api/status":
                 return self._json(status())
+            if url.path == "/api/gif/preview":
+                if not GIF_PREVIEW.exists():
+                    return self._error(404, "no animation yet")
+                return self._send(200, GIF_PREVIEW.read_bytes(), "image/gif")
             if url.path == "/api/preview":
                 card = (q.get("card") or ["media"])[0]
-                theme = (q.get("theme") or [_theme_key(read_config())])[0].upper()
+                cfg = read_config()
+                default = _theme_overrides(cfg).get(KIND.get(card, card), _theme_key(cfg))
+                theme = (q.get("theme") or [default])[0].upper()
                 if card not in CARDS or theme not in {k for k, _, _ in THEMES}:
                     return self._error(400, "unknown card or theme")
                 png, sample = preview_png(card, theme)
@@ -368,6 +576,9 @@ class Handler(BaseHTTPRequestHandler):
                 card = (q.get("card") or [""])[0]
                 rel = save_background(card, self._body())
                 return self._json({"ok": True, "background": rel})
+            if url.path == "/api/gif/inspect":
+                frames = int((q.get("frames") or ["40"])[0])
+                return self._json(gif_inspect(self._body(), frames))
             data = json.loads(self._body() or b"{}")
             if url.path == "/api/daemon":
                 action = data.get("action")
@@ -386,7 +597,7 @@ class Handler(BaseHTTPRequestHandler):
                         key = str(data["theme"]).upper()
                         if key not in {k for k, _, _ in THEMES}:
                             raise ValueError("unknown theme")
-                        cfg["theme"] = key
+                        _set_theme(cfg, default=key)
                     if "rotation" in data:
                         rot = [c for c in data["rotation"] if CARDS.get(c, ("", ""))[1] == "rotation"]
                         if not rot:
@@ -396,6 +607,7 @@ class Handler(BaseHTTPRequestHandler):
                         cfg["rotate_seconds"] = max(10, min(600, int(data["rotate_seconds"])))
                     if "whatsapp_sender" in data:
                         cfg.setdefault("whatsapp", {})["sender"] = str(data["whatsapp_sender"])[:80]
+                    apply_settings(cfg, data)
                 write_config(update)
                 return self._json(status())
             if url.path == "/api/alert":
@@ -404,6 +616,30 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("type a message first")
                 minutes = max(1, min(120, int(data.get("minutes", 5))))
                 sources.add_alert(text, minutes * 60)
+                return self._json({"ok": True})
+            if url.path == "/api/command":
+                _not_busy()
+                if not daemon_running():
+                    raise ValueError("start the daemon first")
+                cmd = data.get("cmd")
+                if cmd == "show":
+                    card = data.get("card")
+                    if card not in CARDS:
+                        raise ValueError("unknown card")
+                    if _now().get("page", "picture") != "picture":
+                        send_command("page", page="picture")
+                    send_command("show", card=card)
+                elif cmd in ("next", "prev", "pin", "unpin"):
+                    send_command(cmd)
+                elif cmd == "page" and data.get("page") in daemon.PAGES:
+                    send_command("page", page=data["page"])
+                else:
+                    raise ValueError("unknown command")
+                return self._json({"ok": True})
+            if url.path == "/api/gif/frames":
+                return self._json(gif_reinspect(int(data.get("frames", 40))))
+            if url.path == "/api/gif/send":
+                gif_send(int(data.get("frames", 40)), data.get("fps"))
                 return self._json({"ok": True})
             if url.path == "/api/alert/clear":
                 sources.clear_alerts()
@@ -450,6 +686,7 @@ def serve(port: int = PORT, open_browser: bool = False, with_daemon: bool = True
             webbrowser.open(f"http://{HOST}:{port}/")
         raise SystemExit(f"the panel is already running on http://{HOST}:{port}/")
     server.daemon_threads = True
+    daemon._log_to_file = True
     if with_daemon:
         start_daemon()
     url = f"http://{HOST}:{port}/"

@@ -103,6 +103,7 @@ The first start deletes the pictures stored on the keyboard, because it needs to
 | `time` | Sets the clock on the keyboard's own home page. |
 | `page home` / `page gif` | Switches the keyboard's page. |
 | `image file.png` | Uploads one picture. |
+| `gif file.gif --frames 40` | Uploads an animation to the keyboard's GIF page (flash write; dry run without `--write`). |
 
 To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:startup`) that runs `.venv\Scripts\pythonw.exe -m b75lcd panel` with the project folder as its working directory. That starts the control panel below, and the panel starts the daemon. To run the daemon alone, use `-m b75lcd --write daemon` instead. The log goes to `state/daemon.log`.
 
@@ -115,11 +116,14 @@ To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:star
 The panel is a page on http://127.0.0.1:7575 for everything you would otherwise do in a terminal or in `config.json`:
 
 - see the card on screen and the cards stored on the keyboard, drawn by the real renderer
+- choose which card the keyboard shows, pin it, step through cards, or switch to the GIF page or the clock
 - pick a theme with every theme previewed on the card that is showing
+- send an animation to the keyboard's GIF page, with the frame count, speed and flash cost shown first
 - turn rotation cards on and off and set how long each one stays
 - send an alert or clear them
 - put your own picture behind a card
 - start, stop or restart the daemon, and read its log
+- change the rest of `config.json` under Advanced: location, coin, team, WhatsApp, upload limits and a theme per card
 
 It starts the daemon if it is not running (`--no-daemon` turns that off). Changing the theme re-sends each stored card once, and the panel tells you how many uploads that costs before it does it.
 
