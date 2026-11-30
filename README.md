@@ -98,12 +98,34 @@ The first start deletes the pictures stored on the keyboard, because it needs to
 | `preview` | Renders every card that has data to `state/`. |
 | `daemon` | Keeps the screen updated. |
 | `stop` | Stops a daemon that was started without a window. |
+| `panel` | Opens the control panel on http://127.0.0.1:7575 and starts the daemon. |
 | `alert "text" --ttl 300` | Shows an alert card for five minutes. |
 | `time` | Sets the clock on the keyboard's own home page. |
 | `page home` / `page gif` | Switches the keyboard's page. |
 | `image file.png` | Uploads one picture. |
 
-To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:startup`) that runs `.venv\Scripts\pythonw.exe -m b75lcd --write daemon` with the project folder as its working directory. The log goes to `state/daemon.log`.
+To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:startup`) that runs `.venv\Scripts\pythonw.exe -m b75lcd panel` with the project folder as its working directory. That starts the control panel below, and the panel starts the daemon. To run the daemon alone, use `-m b75lcd --write daemon` instead. The log goes to `state/daemon.log`.
+
+## Control panel
+
+```powershell
+.venv\Scripts\python -m b75lcd panel --open
+```
+
+The panel is a page on http://127.0.0.1:7575 for everything you would otherwise do in a terminal or in `config.json`:
+
+- see the card on screen and the cards stored on the keyboard, drawn by the real renderer
+- pick a theme with every theme previewed on the card that is showing
+- turn rotation cards on and off and set how long each one stays
+- send an alert or clear them
+- put your own picture behind a card
+- start, stop or restart the daemon, and read its log
+
+It starts the daemon if it is not running (`--no-daemon` turns that off). Changing the theme re-sends each stored card once, and the panel tells you how many uploads that costs before it does it.
+
+The panel only listens on 127.0.0.1. Every API call needs a token that is written into the page when it is served, and requests from other sites or other host names are refused, so a web page you visit cannot drive the keyboard.
+
+The built page is in `b75lcd/web`, so you do not need Node to run it. To change it, edit `panel/` and run `npm --prefix panel install` and `npm --prefix panel run build`.
 
 ## Hotkeys
 

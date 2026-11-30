@@ -71,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--level", choices=["warn", "error"], default="warn")
     p.add_argument("--clear", action="store_true", help="remove all queued alerts")
     sub.add_parser("stop", help="stop the daemon that was started at login")
+    p = sub.add_parser("panel", help="open the control panel on http://127.0.0.1:7575 (starts the daemon)")
+    p.add_argument("--port", type=int, default=7575)
+    p.add_argument("--open", action="store_true", help="open it in the browser")
+    p.add_argument("--no-daemon", action="store_true", help="do not start the daemon")
     p = sub.add_parser("daemon", help="keep the screen updated (settings in config.json)")
     p.add_argument("--theme", help="theme letter A-I (default: config.json)")
     p.add_argument("--tick", type=float, default=0.25, help="seconds between checks")
@@ -149,6 +153,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import daemon
 
         print(daemon.stop_running())
+    elif args.cmd == "panel":
+        from . import panel
+
+        panel.serve(args.port, open_browser=args.open, with_daemon=not args.no_daemon)
     return 0
 
 
