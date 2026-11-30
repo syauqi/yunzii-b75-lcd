@@ -135,7 +135,7 @@ export const cards: Card[] = [
   {
     id: "whatsapp",
     name: "WhatsApp",
-    caption: "A message from one contact you choose, read from Windows' own notifications. It stays on the PC.",
+    caption: "A message from one contact you choose, read from Windows' own notifications, from the WhatsApp app or WhatsApp Web. It stays on the PC.",
     label: "WhatsApp",
     main: "Widya",
     sub: "On my way!",

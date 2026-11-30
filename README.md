@@ -27,7 +27,7 @@ This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 | Next prayer | Aladhan, for your coordinates |
 | Football | ESPN public scoreboard: next match, live score, full time |
 | Claude Code | A hook writes "Needs input" or "Done" when a long turn ends |
-| WhatsApp | Windows' own notification store, filtered to one contact you name |
+| WhatsApp | Windows' own notification store, filtered to one contact you name. Works with the WhatsApp app and with WhatsApp Web in a browser |
 | Steam | The game that is running, with its banner from the local Steam cache |
 | Alert | Anything you send from the command line |
 | Daily picture | One image a day from your `art/` folder |

@@ -189,11 +189,14 @@ def whatsapp(cfg) -> Spec | None:
     want = plain(w.get("sender", "")).casefold()
     if not want:
         return None
+    # The WhatsApp desktop app posts toasts under its own name. WhatsApp Web posts them through
+    # the browser (Chrome, Edge...), with web.whatsapp.com in the launch link and attribution line.
     con = sqlite3.connect(f"file:{_WPN}?mode=ro", uri=True, timeout=2)
     try:
         rows = con.execute(
             "select n.Payload, n.ArrivalTime from Notification n join NotificationHandler h on h.RecordId = n.HandlerId "
-            "where h.PrimaryId like '%WhatsApp%' and n.Type = 'toast' order by n.ArrivalTime desc limit 30"
+            "where n.Type = 'toast' and (h.PrimaryId like '%WhatsApp%' or cast(n.Payload as text) like '%web.whatsapp.com%') "
+            "order by n.ArrivalTime desc limit 30"
         ).fetchall()
     finally:
         con.close()
@@ -203,9 +206,11 @@ def whatsapp(cfg) -> Spec | None:
         if _filetime(arrived) < fresh:
             continue
         try:
-            texts = [e.text or "" for e in ET.fromstring(payload if isinstance(payload, str) else bytes(payload).decode("utf-8", "replace")).iter("text")]
+            root = ET.fromstring(payload if isinstance(payload, str) else bytes(payload).decode("utf-8", "replace"))
         except ET.ParseError:
             continue
+        # Title first, then the message. Skip the attribution line ("web.whatsapp.com").
+        texts = [e.text or "" for e in root.iter("text") if e.get("placement") != "attribution"]
         if texts and want in plain(texts[0]).casefold():
             hits.append(texts)
     if not hits:
