@@ -1,0 +1,83 @@
+"""Capture the README pictures and the social preview from the website.
+
+The pictures are pages under site/src/pages/art, drawn with the site's own
+components. Build and serve the site first, then run this:
+
+    npm --prefix site run build
+    npm --prefix site run preview -- --port 4321 --host 127.0.0.1
+    .venv\\Scripts\\python tools\\export_readme_art.py
+
+Writes docs/readme/hero.png, cards.png, how.png and the 1200x630 social preview
+to docs/og.png and site/public/og.png. Needs Chrome or Edge.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = os.environ.get("ART_BASE", "http://127.0.0.1:4321/yunzii-b75-lcd/art/")
+SCALE = 2
+README_WIDTH = 1760  # GitHub shows a README picture at most about 880 px wide: keep it sharp at 2x
+
+
+def browser() -> str:
+    candidates = [
+        os.environ.get("CHROME", ""),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        shutil.which("chrome") or "",
+        shutil.which("google-chrome") or "",
+    ]
+    for c in candidates:
+        if c and Path(c).exists():
+            return c
+    sys.exit("Chrome or Edge not found. Set CHROME to its path.")
+
+
+def capture(shot: str, width: int, height: int, profile: str) -> Image.Image:
+    out = Path(profile) / f"{shot}.png"
+    subprocess.run(
+        [browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}",
+         f"--window-size={width},{height}", f"--force-device-scale-factor={SCALE}",
+         "--virtual-time-budget=4000", f"--screenshot={out}", f"{BASE}{shot}/"],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+    )
+    return Image.open(out).convert("RGB")
+
+
+def trim(im: Image.Image, pad: int) -> Image.Image:
+    """Cut the empty canvas under the content, keeping `pad` px of it."""
+    bg = Image.new("RGB", im.size, im.getpixel((2, im.height - 2)))
+    box = ImageChops.difference(im, bg).convert("L").point(lambda v: 255 if v > 6 else 0).getbbox()
+    if not box:
+        return im
+    return im.crop((0, 0, im.width, min(im.height, box[3] + pad)))
+
+
+def save(im: Image.Image, path: Path, width: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if im.width != width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.Resampling.LANCZOS)
+    im.save(path, optimize=True)
+    print(f"{path.relative_to(ROOT)}  {im.width}x{im.height}  {path.stat().st_size // 1024} KB")
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory() as profile:
+        for shot, height in (("hero", 900), ("cards", 1500), ("how", 1400)):
+            save(trim(capture(shot, 1280, height, profile), 48 * SCALE), ROOT / "docs" / "readme" / f"{shot}.png", README_WIDTH)
+        og = capture("og", 1200, 630, profile).resize((1200, 630), Image.Resampling.LANCZOS)
+        for path in (ROOT / "docs" / "og.png", ROOT / "site" / "public" / "og.png"):
+            save(og, path, 1200)
+
+
+if __name__ == "__main__":
+    main()

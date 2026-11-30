@@ -10,7 +10,7 @@ export default defineConfig({
   base: '/yunzii-b75-lcd',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [react(), sitemap()],
+  integrations: [react(), sitemap({ filter: (page) => !page.includes('/art/') })],
   vite: {
     plugins: [tailwindcss()],
   },

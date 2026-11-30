@@ -1,0 +1,181 @@
+---
+// Pictures for the README and the social preview, drawn from the site's own
+// components and captured by tools/export_readme_art.mjs. Not linked from
+// the page, kept out of the sitemap and marked noindex.
+import "@/styles/global.css"
+import "@/styles/canvas.css"
+import HowBento from "@/components/HowBento.astro"
+import KeyboardDemo from "@/components/KeyboardDemo"
+import { LcdCard } from "@/components/LcdCard"
+import { cardById, site, type CardId } from "@/data/site"
+
+export function getStaticPaths() {
+  return ["hero", "og", "cards", "how"].map((shot) => ({ params: { shot } }))
+}
+
+const { shot } = Astro.params
+
+// Where each card's content comes from, in a few words.
+const from: Record<CardId, string> = {
+  music: "Spotify, YouTube, any media app",
+  weather: "Open-Meteo",
+  crypto: "CoinGecko",
+  prayer: "Aladhan prayer times",
+  football: "ESPN fixtures and scores",
+  claude: "Claude Code hooks",
+  whatsapp: "One contact you choose",
+  game: "The Steam game running",
+  alert: "Anything from the command line",
+  daily: "A picture for each day",
+}
+const big: CardId[] = ["music", "daily"]
+const order: CardId[] = ["music", "weather", "crypto", "prayer", "football", "claude", "whatsapp", "daily", "game", "alert"]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{site.name}: {shot}</title>
+  </head>
+  <body class={`art art--${shot}`}>
+    {
+      (shot === "hero" || shot === "og") && (
+        <div class="art__hero">
+          <div class="art__copy">
+            <p class="art__eyebrow"><span class="chip chip--sky">Open source</span><span class="chip chip--gray">Windows</span><span class="chip chip--gray">MIT</span></p>
+            <h1>Live cards on the YUNZII B75 PRO MAX screen</h1>
+            <p class="art__lede">Now playing, weather, prices, prayer times, scores and alerts, drawn on the PC and sent to the keyboard's {"160 × 96"} LCD over USB.</p>
+            <p class="art__repo mono">github.com/syauqi/yunzii-b75-lcd</p>
+          </div>
+          <div class="frame hue-blue">
+            <div class="panel">
+              <KeyboardDemo start="music" />
+            </div>
+          </div>
+        </div>
+      )
+    }
+    {
+      shot === "cards" && (
+        <div class="art__cards">
+          {order.map((id) => {
+            const c = cardById[id]
+            return (
+              <figure class:list={["art__card", { "is-big": big.includes(id) }]} style={`--wash: rgb(${c.c3}); --wash-2: rgb(${c.c3})`}>
+                <div class="art__panel">
+                  <div class="screen">
+                    <LcdCard card={id} described={false} />
+                  </div>
+                </div>
+                <figcaption>
+                  <b>{c.name}</b>
+                  <span>{from[id]}</span>
+                  {c.untested && <em class="chip chip--gray">Untested</em>}
+                </figcaption>
+              </figure>
+            )
+          })}
+        </div>
+      )
+    }
+    {
+      shot === "how" && (
+        <section class="bento">
+          <HowBento still />
+        </section>
+      )
+    }
+  </body>
+</html>
+
+<style is:global>
+  .art {
+    margin: 0;
+    padding: 48px;
+    width: 1280px;
+    box-sizing: border-box;
+  }
+  .art--og {
+    width: 1200px;
+    height: 630px;
+    padding: 40px 48px;
+    overflow: hidden;
+  }
+
+  .art__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px;
+    align-items: center;
+  }
+  .art--og .art__hero { gap: 40px; }
+  .art__eyebrow { display: flex; gap: 6px; margin: 0 0 18px; }
+  .art__copy h1 {
+    margin: 0;
+    font-size: 44px;
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .art__lede {
+    margin: 16px 0 0;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--fx-ink-2);
+  }
+  .art__repo {
+    margin: 24px 0 0;
+    font-size: 13px;
+    color: var(--fx-ink-3);
+  }
+  .art--og .art__copy h1 { font-size: 46px; }
+  .art--og .dev__deck,
+  .art--og .dev__bar { display: none; }
+
+  .art__cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .art__card {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 8px;
+    border-radius: 24px;
+    background: var(--fx-frame);
+    box-shadow: var(--fx-shadow);
+  }
+  .art__card.is-big { grid-column: span 2; grid-row: span 2; }
+  .art__panel {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding: 20px;
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 110% at 100% 0%, color-mix(in oklab, var(--wash) 16%, transparent), transparent 80%),
+      color-mix(in oklab, var(--wash) 7%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 10%, transparent);
+  }
+  .art__panel .screen { width: 100%; }
+  .art__card.is-big .art__panel { padding: 32px; }
+  .art__card figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 12px 10px 6px;
+    font-size: 14px;
+  }
+  .art__card figcaption b { font-weight: 600; }
+  .art__card figcaption span { color: var(--fx-ink-3); font-size: 13px; }
+  .art__card figcaption em { margin-left: auto; font-style: normal; }
+  .art__card.is-big figcaption { font-size: 16px; }
+
+  .art--how .bento { padding: 0; }
+</style>
