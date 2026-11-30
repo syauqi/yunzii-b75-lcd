@@ -3,10 +3,12 @@ import { cn } from "cn"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Keyboard, onUnplug, webHidSupported } from "@/lib/b75/device"
+import { B75_SIZE } from "@/lib/b75/image"
+import type { Status as ModelStatus } from "@/lib/b75/models"
 import { txPage, txTime, type Page } from "@/lib/b75/protocol"
 import { GifPanel } from "./GifPanel"
 import { ImagePanel, TextPanel, type Picked } from "./PicturePanels"
-import { Lcd, type PanelProps, type Preview, type Send } from "./parts"
+import { Confirm, Lcd, type PanelProps, type Preview, type Send } from "./parts"
 
 type Row = { id: number; at: string; text: string; ok: boolean; cost: string }
 type Job = { doing: string; done: number; total: number }
@@ -37,6 +39,12 @@ function addFlash(kb: number): number {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
+
+const trust: Record<ModelStatus, { chip: string; label: string; note: string }> = {
+  tested: { chip: "chip--green", label: "Tested", note: "This page was tested on this model." },
+  confirmed: { chip: "chip--sky", label: "Works with other tools", note: "Other open source tools drive this model's screen with the same commands." },
+  untested: { chip: "chip--orange", label: "Untested", note: "Nobody has tried this page on this model yet." },
+}
 const clock = () => new Date().toLocaleTimeString("en-GB", { hour12: false })
 const secs = (ms: number) => (ms < 10_000 ? (ms / 1000).toFixed(1) : String(Math.round(ms / 1000)))
 
@@ -55,6 +63,10 @@ const tabs: { id: Tab; label: string; caption: string }[] = [
 export default function Studio() {
   const [support, setSupport] = useState<boolean | null>(null)
   const [kb, setKb] = useState<Keyboard | null>(null)
+  const [untested, setUntested] = useState<Keyboard | null>(null)
+  // The untested keyboard waiting for an answer; cleared by the first answer, so the
+  // dialog closing after "Use it anyway" does not count as a second, "no" answer.
+  const pending = useRef<Keyboard | null>(null)
   const [connecting, setConnecting] = useState(false)
   const [job, setJob] = useState<Job | null>(null)
   const [status, setStatus] = useState<Status>(null)
@@ -106,7 +118,11 @@ export default function Studio() {
     setStatus(null)
     try {
       const k = await Keyboard.connect()
-      if (k) {
+      if (k?.model.status === "untested") {
+        pending.current = k
+        setUntested(k)
+      }
+      else if (k) {
         setKb(k)
         note(`Connected to ${k.name}`)
       }
@@ -115,6 +131,19 @@ export default function Studio() {
       note((e as Error).message, false)
     } finally {
       setConnecting(false)
+    }
+  }
+
+  function answerUntested(go: boolean) {
+    const k = pending.current
+    pending.current = null
+    setUntested(null)
+    if (!k) return
+    if (go) {
+      setKb(k)
+      note(`Connected to ${k.name}, USB ID ${k.usbId}, untested`)
+    } else {
+      k.close().catch(() => undefined)
     }
   }
 
@@ -164,7 +193,8 @@ export default function Studio() {
 
   const picked: Picked = { bitmap, name: pictureName, error: pictureError, choose: choosePicture }
   const onPreview = useCallback((p: Preview) => setPreview(p), [])
-  const panel = (id: Tab): PanelProps => ({ active: tab === id, onPreview, connected, ready, sending, send })
+  const size = kb ? kb.size : B75_SIZE
+  const panel = (id: Tab): PanelProps => ({ active: tab === id, onPreview, connected, ready, sending, send, size })
   const hasPreview = Boolean(preview.image || preview.frames?.length)
 
   const idleNote =
@@ -172,8 +202,8 @@ export default function Studio() {
       ? "This browser cannot reach USB devices. Open this page in Chrome or Edge on a computer."
       : sending
         ? "Sending. Keep this tab open and the keyboard plugged in until it finishes."
-        : connected
-          ? "Ready. Pick what to show below, or switch the keyboard's page."
+        : kb
+          ? `Screen ${kb.size.width} × ${kb.size.height}, USB ID ${kb.usbId}. ${trust[kb.model.status].note}`
         : "Plug the keyboard in by cable. Close the YUNZII web configurator and stop b75lcd first, so only this tab writes to the screen."
 
   return (
@@ -182,7 +212,10 @@ export default function Studio() {
         <div className="studio-bar__state" aria-live="polite">
           <span className="studio-dot" aria-hidden="true" />
           <div>
-            <p className="studio-bar__name">{kb ? `${kb.name} connected` : "No keyboard connected"}</p>
+            <p className="studio-bar__name">
+              {kb ? `${kb.name} connected` : "No keyboard connected"}
+              {kb && <span className={cn("chip", trust[kb.model.status].chip)}>{trust[kb.model.status].label}</span>}
+            </p>
             <p className={cn("studio-bar__note", status?.tone === "err" && "is-err", status?.tone === "ok" && "is-ok")}>{status?.text ?? idleNote}</p>
           </div>
         </div>
@@ -240,12 +273,15 @@ export default function Studio() {
               frames={preview.frames}
               fps={preview.fps}
               label={hasPreview ? "The preview, as the keyboard's screen will show it" : "Empty screen"}
+              size={size}
             />
             <p className="editor__caption">
               {hasPreview ? (
                 <>
                   <span>{tabs.find((t) => t.id === tab)?.caption}</span>
-                  <span className="mono">160 × 96, colours as the screen shows them</span>
+                  <span className="mono">
+                    {size.width} × {size.height}, colours as the screen shows them
+                  </span>
                 </>
               ) : (
                 <span>{tab === "gif" ? "Choose an animation to see it here." : "Choose a picture to see it here."}</span>
@@ -306,6 +342,18 @@ export default function Studio() {
           </div>
         </div>
       </section>
+
+      <Confirm
+        open={untested !== null}
+        onOpenChange={(o) => !o && answerUntested(false)}
+        title="This keyboard is untested"
+        action="Use it anyway"
+        onConfirm={() => answerUntested(true)}
+      >
+        USB ID {untested?.usbId}, screen {untested?.size.width} × {untested?.size.height}. YUNZII's own web app lists it with this screen, and this page sends it
+        the same display commands that app uses, through the same safety checks. Nobody has tried this page on it yet. If something looks wrong, unplug the
+        keyboard, plug it back in, and open an issue on GitHub so the list can be fixed.
+      </Confirm>
     </>
   )
 }

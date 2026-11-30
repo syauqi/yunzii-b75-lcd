@@ -11,8 +11,10 @@ interface Props {
   description?: string
   /** Path under the site, for the canonical link: "" is the home page. */
   path?: string
+  /** Structured data for this page; the home page's when left out. */
+  data?: unknown[]
 }
-const { title = site.title, description = site.description, path = "" } = Astro.props
+const { title = site.title, description = site.description, path = "", data } = Astro.props
 const home = path === ""
 const url = new URL(path, site.url).href
 const ogImage = new URL("og.png", site.url).href
@@ -74,8 +76,7 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
     <meta name="color-scheme" content="light" />
     <link rel="preload" as="font" type="font/woff2" href={geistLatin} crossorigin />
     <script is:inline>document.documentElement.classList.add("js")</script>
-    {home && <script type="application/ld+json" is:inline set:html={jsonLd(sourceCode)} />}
-    {home && <script type="application/ld+json" is:inline set:html={jsonLd(faqPage)} />}
+    {(data ?? (home ? [sourceCode, faqPage] : [])).map((d) => <script type="application/ld+json" is:inline set:html={jsonLd(d)} />)}
   </head>
   <body>
     <slot />

@@ -3,9 +3,12 @@ import Base from "@/layouts/Base.astro"
 import Studio from "@/components/studio/Studio"
 import { site } from "@/data/site"
 import { withBase } from "@/lib/base"
+import { MODELS, usbId } from "@/lib/b75/models"
 import "@/styles/studio.css"
 
 const home = withBase("")
+const url = new URL("studio/", site.url).href
+const issues = `${site.repo}/issues/new`
 const nav = [
   { href: `${home}#cards`, label: "Cards" },
   { href: `${home}#install`, label: "Install" },
@@ -13,10 +16,31 @@ const nav = [
   { href: withBase("studio/"), label: "Studio", current: true },
 ]
 
+const title = "YUNZII keyboard screen studio: GIFs, pictures and text in your browser"
+const description =
+  "Send GIFs, pictures and text cards to the screen of a YUNZII keyboard, such as the B75 PRO MAX or AL80, and set its clock from Chrome or Edge. Free, open source, nothing to install, and your files stay on your computer."
+
+const status = {
+  tested: { chip: "chip--green", label: "Tested with this page" },
+  confirmed: { chip: "chip--sky", label: "Works with other tools" },
+  untested: { chip: "chip--orange", label: "Untested" },
+} as const
+
 const questions = [
   {
+    question: "How do I put a GIF on my YUNZII keyboard's screen?",
+    answer:
+      "Plug the keyboard in by cable and open this page in Chrome or Edge. Click Connect keyboard, open the Animation tab and choose a GIF. The studio fits it to your keyboard's screen, shows how long it takes, and sends it to the keyboard's GIF page.",
+  },
+  {
+    question: "Which keyboards work?",
+    answer:
+      "YUNZII keyboards with a screen that YUNZII's own web app knows, listed above. The B75 PRO MAX is tested with this page. The AL80 takes the same commands in other open source tools. The rest have not been tried yet, so the studio asks before it uses one.",
+  },
+  {
     question: "Which browsers work?",
-    answer: "Chrome and Edge on a computer. They are the browsers with WebHID, the part of the web platform that talks to USB devices. Firefox, Safari and phones do not have it.",
+    answer:
+      "Chrome and Edge on a computer. They are the browsers with WebHID, the part of the web platform that talks to USB devices. Firefox, Safari and phones do not have it.",
   },
   {
     question: "Does anything leave my computer?",
@@ -24,22 +48,52 @@ const questions = [
   },
   {
     question: "Why does connecting fail?",
-    answer: "Another program has the screen open. Close the YUNZII web configurator, run b75lcd stop if the tool runs, and use a USB cable: the screen channel does not exist over 2.4G or Bluetooth.",
+    answer:
+      "Another program has the screen open. Close the YUNZII web configurator, run b75lcd stop if the tool runs, and use a USB cable: the screen channel does not exist over 2.4G or Bluetooth.",
   },
   {
     question: "What does it send?",
-    answer: "The same reports as the Python tool, built by a port of its code that is checked byte for byte against it. Only opcodes 0x40, 0x41 and 0x42 can be sent, and 0xB0 to 0xB7 are refused before the write.",
+    answer:
+      "The display commands YUNZII's own app uses, built by a port of the Python tool's code that is checked byte for byte against it. Only opcodes 0x40, 0x41 and 0x42 can be sent, and 0xB0 to 0xB7 are refused before the write.",
+  },
+  {
+    question: "Is this the official YUNZII software?",
+    answer: "No. It is an unofficial, MIT licensed project, not affiliated with or endorsed by YUNZII.",
+  },
+]
+
+const data = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "yunzii-b75-lcd Studio",
+    url,
+    description,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any system with Chrome or Edge",
+    browserRequirements: "Requires WebHID: Chrome or Edge on a computer",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    featureList: [
+      "Send a GIF to a YUNZII keyboard's GIF page",
+      "Send a picture or a text card to the picture page",
+      "Text card styles and templates",
+      "Set the keyboard's clock",
+      "Switch the keyboard's screen page",
+    ],
+    isPartOf: { "@type": "WebSite", name: site.name, url: site.url },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: questions.map((q) => ({ "@type": "Question", name: q.question, acceptedAnswer: { "@type": "Answer", text: q.answer } })),
   },
 ]
 
 const external = { target: "_blank", rel: "noopener noreferrer" }
 ---
 
-<Base
-  title="Studio: yunzii-b75-lcd"
-  description="Send pictures, text cards and GIFs to the YUNZII B75 PRO MAX screen and set its clock, from Chrome or Edge with nothing to install."
-  path="studio/"
->
+<Base title={title} description={description} path="studio/" data={data}>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top__bar">
@@ -63,24 +117,61 @@ const external = { target: "_blank", rel: "noopener noreferrer" }
       <div class="studio-head">
         <h1>Studio</h1>
         <p>
-          Put your own picture, text or GIF on the keyboard's screen, or set its clock, from this page. It needs Chrome or Edge on a computer
-          and the keyboard on its USB cable. Nothing to install.
+          Put your own GIF, picture or text on a YUNZII keyboard's screen, or set its clock, from this page. It was built on the B75 PRO MAX
+          and works with any YUNZII keyboard with a screen that YUNZII's own web app knows, the AL80 included. You need Chrome or Edge on a
+          computer and the keyboard on its USB cable. Nothing to install.
         </p>
         <ul class="studio-head__facts" aria-label="At a glance">
           <li class="chip chip--green">Runs in this tab</li>
           <li class="chip chip--sky">Files stay on your computer</li>
-          <li class="chip chip--gray">Same opcode allow-list as the tool</li>
+          <li class="chip chip--violet">{MODELS.length} YUNZII keyboards</li>
+          <li class="chip chip--gray">Free and open source</li>
         </ul>
       </div>
 
       <Studio client:load />
+
+      <section class="tool hue-sky models" aria-labelledby="models-h">
+        <div class="models__head">
+          <div>
+            <h2 id="models-h" class="tool__title">Keyboards it connects to</h2>
+            <p class="tool__desc">
+              The USB IDs and screen sizes YUNZII's own web app knows. If yours is one of the unnamed ones and it works, <a
+                href={issues}
+                {...external}>tell us its name</a
+              > so the list can show it.
+            </p>
+          </div>
+        </div>
+        <div class="models__panel">
+          <div class="float models__table-wrap">
+            <table class="models__table">
+              <thead>
+                <tr><th scope="col">Keyboard</th><th scope="col">USB ID</th><th scope="col">Screen</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody>
+                {
+                  MODELS.map((m) => (
+                    <tr>
+                      <th scope="row">{m.name ?? "YUNZII keyboard, name not known yet"}</th>
+                      <td class="mono">{usbId(0x28e9, m.pid)}</td>
+                      <td class="mono">{m.width} × {m.height}</td>
+                      <td><span class={`chip ${status[m.status].chip}`}>{status[m.status].label}</span></td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <div class="studio-more tile--tint hue-blue">
         <div>
           <h2>Live cards need the tool</h2>
           <p>
             Now playing, weather, prices, prayer times, scores and messages change through the day, so they come from b75lcd running on
-            Windows. The studio sends only what you give it.
+            Windows, tested on the B75 PRO MAX. The studio sends only what you give it.
           </p>
         </div>
         <a class="btn btn--primary" href={`${home}#install`}>See the install</a>

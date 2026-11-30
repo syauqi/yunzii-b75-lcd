@@ -85,6 +85,10 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fx-ok) 20%, transparent);
 }
 .studio-bar__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -338,12 +342,10 @@
 }
 
 /* The LCD, pixels kept square at any size. */
-.studio-lcd { width: 100%; }
 .studio-lcd canvas {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 5 / 3;
   image-rendering: pixelated;
   background: #000;
 }
@@ -389,6 +391,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+.templates.is-tall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  .templates.is-tall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .template {
   display: grid;
   gap: 6px;
@@ -413,7 +419,6 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 5 / 3;
   border-radius: 4px;
 }
 .template__name { padding: 0 2px; font-size: 12.5px; font-weight: 500; color: var(--fx-ink-2); }
@@ -532,3 +537,50 @@
   color: var(--fx-ink-2);
   text-wrap: pretty;
 }
+
+/* ---------- Keyboards it connects to ---------- */
+
+.models__head {
+  padding: 22px 24px 18px;
+}
+@media (min-width: 960px) {
+  .models__head { padding: 24px 28px 20px; }
+}
+.models__head a { color: var(--fx-accent-text); }
+.models__panel {
+  display: flex;
+  margin: 0 8px;
+  padding: 20px 20px 0;
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
+    radial-gradient(120% 130% at 0% 100%, color-mix(in oklab, var(--wash) 11%, transparent), transparent 80%),
+    color-mix(in oklab, var(--wash) 6%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 7%, transparent);
+}
+.models__table-wrap {
+  width: 100%;
+  border-radius: 16px 16px 0 0;
+  overflow-x: auto;
+}
+.models__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.models__table th,
+.models__table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--fx-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.models__table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fx-ink-3);
+}
+.models__table tbody th { font-weight: 500; white-space: normal; min-width: 180px; }
+.models__table td.mono { font-size: 12.5px; color: var(--fx-ink-2); }
+.models__table tbody tr:last-child > * { border-bottom: 0; }

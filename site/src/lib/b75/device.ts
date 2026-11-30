@@ -1,10 +1,12 @@
 // The keyboard's screen interface over WebHID (Chrome and Edge on desktop).
 // Mirrors b75lcd/device.py: one write path that checks every opcode, an echo for each
 // report, up to six attempts, a pause when the display module says it is busy.
-import { checkOp, PID, REPORT_LEN, type Step, USAGE, USAGE_PAGE, VID } from "./protocol"
+import { modelFor, MODELS, usbId, VENDOR_IDS, type Model } from "./models"
+import { checkOp, REPORT_LEN, type Step, USAGE, USAGE_PAGE } from "./protocol"
 
 // The parts of the WebHID API used here (not in TypeScript's DOM types yet).
-type HIDCollection = { usagePage: number; usage: number }
+type HIDReportInfo = { reportId: number; items?: { reportSize: number; reportCount: number }[] }
+type HIDCollection = { usagePage: number; usage: number; outputReports?: HIDReportInfo[] }
 type HIDInputReportEvent = Event & { reportId: number; data: DataView; device: HIDDevice }
 export type HIDDevice = EventTarget & {
   opened: boolean
@@ -24,7 +26,9 @@ type HID = EventTarget & {
 const ACK_BUSY = 0x0f
 const ACK_TIMEOUT_MS = 1000
 const MAX_ATTEMPTS = 6
-const FILTER = { vendorId: VID, productId: PID, usagePage: USAGE_PAGE, usage: USAGE }
+const FRAME_LEN = 63
+// Every YUNZII keyboard with a screen, on its screen interface only.
+const FILTERS = VENDOR_IDS.flatMap((vendorId) => MODELS.map((m) => ({ vendorId, productId: m.pid, usagePage: USAGE_PAGE, usage: USAGE })))
 
 const hid = (): HID | undefined => (navigator as Navigator & { hid?: HID }).hid
 // A page in a background tab gets its setTimeout slowed to once a second or less, which
@@ -54,8 +58,16 @@ function sleep(ms: number): Promise<void> {
     worker.postMessage([id, ms])
   })
 }
-const isScreen = (d: HIDDevice) =>
-  d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === USAGE_PAGE && c.usage === USAGE)
+const screenOf = (d: HIDDevice) => d.collections.find((c) => c.usagePage === USAGE_PAGE && c.usage === USAGE)
+const isScreen = (d: HIDDevice) => VENDOR_IDS.includes(d.vendorId) && Boolean(modelFor(d.productId)) && Boolean(screenOf(d))
+
+/** The screen interface's output report: its ID (0 on most boards, 6 on some) and length. */
+function outputReport(d: HIDDevice): { id: number; length: number } {
+  const r = screenOf(d)?.outputReports?.[0]
+  if (!r) return { id: 0, length: REPORT_LEN }
+  const bits = (r.items ?? []).reduce((t, i) => t + i.reportSize * i.reportCount, 0)
+  return { id: r.reportId, length: bits ? Math.round(bits / 8) : REPORT_LEN }
+}
 
 export const webHidSupported = () => typeof navigator !== "undefined" && Boolean(hid()) && window.isSecureContext
 
@@ -74,7 +86,16 @@ export class Keyboard {
   private busy: Promise<unknown> = Promise.resolve()
   resends = 0
 
+  readonly model: Model
+  readonly size: { width: number; height: number }
+  private readonly report: { id: number; length: number }
+
   private constructor(readonly device: HIDDevice) {
+    this.model = modelFor(device.productId)!
+    this.size = { width: this.model.width, height: this.model.height }
+    this.report = outputReport(device)
+    if (this.report.length < FRAME_LEN)
+      throw new Error(`This keyboard's screen interface takes ${this.report.length}-byte reports, too short for the display commands.`)
     device.addEventListener("inputreport", this.onReport)
   }
 
@@ -85,7 +106,7 @@ export class Keyboard {
     if (!api) throw new Error("This browser cannot talk to USB devices. Use Chrome or Edge on a computer.")
     const known = (await api.getDevices()).find(isScreen)
     if (known) return Keyboard.open(known)
-    const chosen = (await api.requestDevice({ filters: [FILTER] })).find(isScreen)
+    const chosen = (await api.requestDevice({ filters: FILTERS })).find(isScreen)
     return chosen ? Keyboard.open(chosen) : null
   }
 
@@ -102,9 +123,15 @@ export class Keyboard {
     return new Keyboard(device)
   }
 
+  /** The model's name, else the keyboard's own USB name. */
   get name() {
-    return this.device.productName || "YUNZII B75 PRO MAX"
+    return this.model.name ?? (this.device.productName || "YUNZII keyboard")
   }
+
+  get usbId() {
+    return usbId(this.device.vendorId, this.device.productId)
+  }
+
 
   async close() {
     this.device.removeEventListener("inputreport", this.onReport)
@@ -120,10 +147,10 @@ export class Keyboard {
   /** The single write path: every byte sent to the keyboard goes through here. */
   private async write(frame: Uint8Array) {
     checkOp(frame[0])
-    if (frame.length > REPORT_LEN) throw new Error("frame longer than one HID report")
-    const report = new Uint8Array(REPORT_LEN)
+    if (frame.length > this.report.length) throw new Error("frame longer than one HID report")
+    const report = new Uint8Array(this.report.length)
     report.set(frame)
-    await this.device.sendReport(0, report)
+    await this.device.sendReport(this.report.id, report)
   }
 
   private async echo(frame: Uint8Array): Promise<Uint8Array | null> {

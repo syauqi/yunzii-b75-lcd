@@ -11,8 +11,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { asShown } from "@/lib/b75/image"
-import { HEIGHT, WIDTH, type Step } from "@/lib/b75/protocol"
+import { asShown, B75_SIZE, type Size } from "@/lib/b75/image"
+import type { Step } from "@/lib/b75/protocol"
 
 /** What a sequence is, while it sends and once it is done. */
 export type Label = { doing: string; done: string }
@@ -32,31 +32,41 @@ export type PanelProps = {
   ready: boolean
   sending: boolean
   send: Send
+  /** The connected keyboard's screen, or the B75 PRO MAX's before one is connected. */
+  size: Size
 }
 
-/** The keyboard's screen at 160 x 96, colours cut to what the LCD can show. Plays frames at fps. */
+/** KB of flash one picture takes on a screen of this size. */
+export const frameKb = (size: Size) => Math.round((size.width * size.height * 2) / 1024)
+
+/** The keyboard's screen at its own size, colours cut to what the LCD can show. Plays frames at fps. */
 export function Lcd({
   image,
   frames,
   fps = 10,
   label,
+  size = B75_SIZE,
   className,
 }: {
   image?: ImageData | null
   frames?: ImageData[]
   fps?: number
   label: string
+  size?: Size
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const shown = useMemo(() => (frames?.length ? frames : image ? [image] : []).map(asShown), [image, frames])
+  const shown = useMemo(
+    () => (frames?.length ? frames : image ? [image] : []).filter((f) => f.width === size.width && f.height === size.height).map(asShown),
+    [image, frames, size.width, size.height]
+  )
 
   useEffect(() => {
     const ctx = ref.current?.getContext("2d")
     if (!ctx) return
     if (!shown.length) {
       ctx.fillStyle = "#000"
-      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      ctx.fillRect(0, 0, size.width, size.height)
       return
     }
     let i = 0
@@ -67,11 +77,20 @@ export function Lcd({
       ctx.putImageData(shown[i], 0, 0)
     }, 1000 / fps)
     return () => clearInterval(t)
-  }, [shown, fps])
+  }, [shown, fps, size.width, size.height])
 
   return (
-    <div className={cn("screen studio-lcd", className)}>
-      <canvas ref={ref} width={WIDTH} height={HEIGHT} className="lcd" role="img" aria-label={label} />
+    // About 320 pixels tall at most, so a square or tall screen does not fill the page.
+    <div className={cn("screen studio-lcd", className)} style={{ width: `min(100%, ${Math.round((320 * size.width) / size.height)}px)` }}>
+      <canvas
+        ref={ref}
+        width={size.width}
+        height={size.height}
+        className="lcd"
+        role="img"
+        aria-label={label}
+        style={{ aspectRatio: `${size.width} / ${size.height}` }}
+      />
     </div>
   )
 }
@@ -185,8 +204,8 @@ export function Confirm({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              onOpenChange(false)
               onConfirm()
+              onOpenChange(false)
             }}
           >
             {action}

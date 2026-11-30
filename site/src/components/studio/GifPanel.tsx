@@ -2,18 +2,18 @@ import { useEffect, useState } from "react"
 import { Slider } from "@/components/ui/slider"
 import { animationFrames, gifSupported, toPixels, type Animation, type Fit } from "@/lib/b75/image"
 import { GIF_MAX_FRAMES, txGif } from "@/lib/b75/protocol"
-import { Choice, Confirm, Drop, Hint, one, type PanelProps } from "./parts"
+import { Choice, Confirm, Drop, frameKb, Hint, one, type PanelProps } from "./parts"
 
 const MAX_FILE = 15 * 1024 * 1024
 const START_FRAMES = 40
 
-// About 2.6 s a frame (570 reports, 30 ms after each 1 KB bank) and a 3 s pause every
-// 16 frames for the display module. The same figure the control panel shows.
-const seconds = (frames: number) => Math.round(frames * 2.6 + 3 * Math.ceil(frames / 16) + 2)
+// About 2.6 s for a 30 KB frame (570 reports, 30 ms after each 1 KB bank) and a 3 s pause
+// every 16 frames for the display module. The same figure the control panel shows.
+const seconds = (frames: number, kb: number) => Math.round(frames * 2.6 * (kb / 30) + 3 * Math.ceil(frames / 16) + 2)
 const duration = (s: number) => (s < 90 ? `${s} seconds` : `${Math.round(s / 60)} minutes`)
 
 /** An animation for the keyboard's GIF page. */
-export function GifPanel({ active, onPreview, connected, ready, sending, send }: PanelProps) {
+export function GifPanel({ active, onPreview, connected, ready, sending, send, size }: PanelProps) {
   const [supported, setSupported] = useState(true)
   const [file, setFile] = useState<File | null>(null)
   const [anim, setAnim] = useState<Animation | null>(null)
@@ -26,6 +26,12 @@ export function GifPanel({ active, onPreview, connected, ready, sending, send }:
 
   useEffect(() => setSupported(gifSupported()), [])
 
+  // A keyboard with another screen size was connected: draw the frames again for it.
+  useEffect(() => {
+    if (file && anim && (anim.frames[0]?.width !== size.width || anim.frames[0]?.height !== size.height)) decode(file, frames, fit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size])
+
   useEffect(() => {
     if (active) onPreview({ frames: anim?.frames ?? [], fps })
   }, [active, anim, fps, onPreview])
@@ -34,7 +40,7 @@ export function GifPanel({ active, onPreview, connected, ready, sending, send }:
     setBusy(true)
     setError("")
     try {
-      const a = await animationFrames(f, n, how)
+      const a = await animationFrames(f, n, how, size)
       setFile(f)
       setAnim(a)
       setFps(a.fps)
@@ -53,7 +59,8 @@ export function GifPanel({ active, onPreview, connected, ready, sending, send }:
 
   const n = anim?.frames.length ?? 0
   const most = Math.min(GIF_MAX_FRAMES, anim?.sourceFrames ?? GIF_MAX_FRAMES)
-  const kb = (n * 30).toLocaleString("en-US")
+  const perFrame = frameKb(size)
+  const kb = (n * perFrame).toLocaleString("en-US")
 
   return (
     <>
@@ -129,7 +136,7 @@ export function GifPanel({ active, onPreview, connected, ready, sending, send }:
         <dl className="editor__cost">
           <div>
             <dt>Time to send</dt>
-            <dd>{anim ? `About ${duration(seconds(n))}` : "None"}</dd>
+            <dd>{anim ? `About ${duration(seconds(n, perFrame))}` : "None"}</dd>
           </div>
           <div>
             <dt>Flash written</dt>
@@ -150,10 +157,10 @@ export function GifPanel({ active, onPreview, connected, ready, sending, send }:
         title={`Send ${n} frames to the GIF page?`}
         action="Send"
         onConfirm={() =>
-          anim && send({ doing: `Sending ${n} frames to the GIF page`, done: `GIF sent, ${n} frames at ${fps} fps` }, txGif(anim.frames.map(toPixels), fps), n * 30)
+          anim && send({ doing: `Sending ${n} frames to the GIF page`, done: `GIF sent, ${n} frames at ${fps} fps` }, txGif(anim.frames.map(toPixels), fps), n * perFrame)
         }
       >
-        This replaces the animation stored on the keyboard and writes {kb} KB to its flash. It takes about {duration(seconds(n))}. Keep this tab open and
+        This replaces the animation stored on the keyboard and writes {kb} KB to its flash. It takes about {duration(seconds(n, perFrame))}. Keep this tab open and
         the keyboard plugged in until it finishes.
       </Confirm>
     </>

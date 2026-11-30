@@ -58,6 +58,9 @@ for (const cmd of [0x11, 0x12, 0x13]) assert.throws(() => p.inner(cmd, 0), p.For
 assert.throws(() => p.inner(0x20, 0, new Uint8Array(), true), p.ForbiddenCommand, "gif flag opens only the gif commands")
 assert.throws(() => p.txGif([], 12))
 assert.throws(() => p.txPicture(new Uint8Array(10)))
-passed += 6
+assert.throws(() => p.txGif([new Uint8Array(p.FRAME_BYTES), new Uint8Array(128 * 128 * 2)], 12), "frames of one size")
+// Other YUNZII screens: same messages, their own frame length.
+assert.equal(p.txPicture(new Uint8Array(240 * 135 * 2)).length, 3 + Math.ceil((240 * 135 * 2) / p.CHUNK))
+passed += 8
 
 console.log(`protocol.ts matches protocol.py: ${passed} checks passed`)

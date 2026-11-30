@@ -7,9 +7,13 @@ export const PID = 0x31c8
 export const USAGE_PAGE = 0xff60
 export const USAGE = 0x61
 
+// The B75 PRO MAX screen. Other YUNZII screens are 96x160, 160x80, 128x128 or 240x135.
 export const WIDTH = 160
 export const HEIGHT = 96
 export const FRAME_BYTES = WIDTH * HEIGHT * 2 // RGB565
+/** Bytes in one RGB565 frame on each known YUNZII screen. */
+const FRAME_SIZES = new Set([160 * 96, 160 * 80, 128 * 128, 240 * 135].map((px) => px * 2))
+const frameError = (n: number) => `${n} bytes is not one RGB565 frame for a known YUNZII screen`
 
 export const REPORT_LEN = 64 // bytes on the wire, without the report-ID byte
 const FRAME_LEN = 63
@@ -138,7 +142,7 @@ export const txClearPicture = (): Step[] => [...message(OP_INFO, inner(PK_DEL_PI
 
 /** Upload one RGB565 big-endian frame to the picture page (flash write). */
 export function txPicture(pixels: Uint8Array, replace = false): Step[] {
-  if (pixels.length !== FRAME_BYTES) throw new Error(`need exactly ${FRAME_BYTES} bytes of RGB565, got ${pixels.length}`)
+  if (!FRAME_SIZES.has(pixels.length)) throw new Error(frameError(pixels.length))
   const steps: Step[] = []
   if (replace) steps.push(...txClearPicture())
   steps.push(...message(OP_INFO, inner(PK_GUI_EVENT, 1, new Uint8Array([1])), "picture announce", 0.3))
@@ -157,7 +161,7 @@ export function txGif(frames: Uint8Array[], fps: number): Step[] {
   steps.push(...message(OP_INFO, inner(PK_GIF_COUNT, 2, new Uint8Array([mode, 0]), true), "gif announce"))
   steps.push(...message(OP_DATA, inner(PK_GIF_RATE, 2, new Uint8Array([mode, 0]), true), "gif setup", 0.03))
   frames.forEach((pixels, i) => {
-    if (pixels.length !== FRAME_BYTES) throw new Error(`frame ${i} has ${pixels.length} bytes, need ${FRAME_BYTES}`)
+    if (!FRAME_SIZES.has(pixels.length) || pixels.length !== frames[0].length) throw new Error(`frame ${i}: ${frameError(pixels.length)}`)
     steps.push(...message(OP_DATA, inner(PK_GUI_EVENT, 3, new Uint8Array([2, mode, i])), `gif frame ${i + 1} header`, i % 16 === 0 ? 3 : 0.03))
     steps.push(...message(OP_DATA, inner(PK_GIF_LENGTH, pixels.length, new Uint8Array(), true), `gif frame ${i + 1} length`))
     for (let bank = 0; bank < pixels.length; bank += GIF_BANK)
@@ -171,8 +175,8 @@ export function txGif(frames: Uint8Array[], fps: number): Step[] {
 
 /** RGB565 big-endian, row-major from the top-left, from canvas RGBA pixels. */
 export function rgb565(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
-  if (rgba.length !== WIDTH * HEIGHT * 4) throw new Error(`need ${WIDTH}x${HEIGHT} RGBA pixels`)
-  const out = new Uint8Array(FRAME_BYTES)
+  if (!FRAME_SIZES.has(rgba.length / 2)) throw new Error(frameError(rgba.length / 2))
+  const out = new Uint8Array(rgba.length / 2)
   for (let i = 0, j = 0; i < rgba.length; i += 4, j += 2) {
     const v = ((rgba[i] >> 3) << 11) | ((rgba[i + 1] >> 2) << 5) | (rgba[i + 2] >> 3)
     out[j] = v >> 8

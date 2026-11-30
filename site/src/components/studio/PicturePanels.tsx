@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { fitImage, fontsReady, textCard, toPixels, type Fit } from "@/lib/b75/image"
-import { HEIGHT, txClearPicture, txPicture, WIDTH } from "@/lib/b75/protocol"
-import { Choice, Confirm, Drop, Hint, type PanelProps } from "./parts"
+import { fitImage, fontsReady, textCard, toPixels, type Fit, type Size } from "@/lib/b75/image"
+import { txClearPicture, txPicture } from "@/lib/b75/protocol"
+import { Choice, Confirm, Drop, frameKb, Hint, type PanelProps } from "./parts"
 import { accents, templates, variants, type Card } from "./templates"
 
 export type Picked = { bitmap: ImageBitmap | null; name: string; error: string; choose: (file: File) => void }
 
 /** Send to the picture page, add or replace, and delete what is showing. Shared by both picture tabs. */
-function PictureSend({ image, connected, ready, sending, send }: Omit<PanelProps, "active" | "onPreview"> & { image: ImageData | null }) {
+function PictureSend({ image, connected, ready, sending, send, size }: Omit<PanelProps, "active" | "onPreview"> & { image: ImageData | null }) {
+  const kb = frameKb(size)
   const [dest, setDest] = useState<"add" | "replace">("add")
   const [ask, setAsk] = useState<"send" | "delete" | null>(null)
   const replace = dest === "replace"
@@ -42,10 +43,10 @@ function PictureSend({ image, connected, ready, sending, send }: Omit<PanelProps
         action={replace ? "Replace" : "Add"}
         onConfirm={() =>
           image &&
-          send(replace ? { doing: "Replacing the picture", done: "Picture replaced" } : { doing: "Adding the picture", done: "Picture added" }, txPicture(toPixels(image), replace), 30)
+          send(replace ? { doing: "Replacing the picture", done: "Picture replaced" } : { doing: "Adding the picture", done: "Picture added" }, txPicture(toPixels(image), replace), kb)
         }
       >
-        {replace ? "It takes the place of the picture the keyboard shows now" : "It goes on the picture page as a new picture"} and writes 30 KB to the
+        {replace ? "It takes the place of the picture the keyboard shows now" : "It goes on the picture page as a new picture"} and writes {kb} KB to the
         keyboard's flash. Sending takes a few seconds.
       </Confirm>
       <Confirm
@@ -64,8 +65,8 @@ function PictureSend({ image, connected, ready, sending, send }: Omit<PanelProps
 /** A picture from a file, fitted to the screen. */
 export function ImagePanel({ picked, ...props }: PanelProps & { picked: Picked }) {
   const [fit, setFit] = useState<Fit>("cover")
-  const image = useMemo(() => (picked.bitmap ? fitImage(picked.bitmap, fit) : null), [picked.bitmap, fit])
-  const { active, onPreview } = props
+  const { active, onPreview, size } = props
+  const image = useMemo(() => (picked.bitmap ? fitImage(picked.bitmap, fit, size) : null), [picked.bitmap, fit, size])
 
   useEffect(() => {
     if (active) onPreview({ image })
@@ -109,12 +110,12 @@ export function ImagePanel({ picked, ...props }: PanelProps & { picked: Picked }
 }
 
 /** One template, drawn small. */
-function Thumb({ card, fonts }: { card: Card; fonts: boolean }) {
+function Thumb({ card, fonts, size }: { card: Card; fonts: boolean; size: Size }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    ref.current?.getContext("2d")?.putImageData(textCard(card), 0, 0)
-  }, [card, fonts])
-  return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" />
+    ref.current?.getContext("2d")?.putImageData(textCard(card, size), 0, 0)
+  }, [card, fonts, size])
+  return <canvas ref={ref} width={size.width} height={size.height} style={{ aspectRatio: `${size.width} / ${size.height}` }} aria-hidden="true" />
 }
 
 /** A card written here, from a template or from scratch. */
@@ -123,17 +124,17 @@ export function TextPanel({ picked, ...props }: PanelProps & { picked: Picked })
   const [from, setFrom] = useState<string | null>(templates[0].id)
   const [behind, setBehind] = useState<"colour" | "picture">("colour")
   const [fonts, setFonts] = useState(false)
-  const { active, onPreview } = props
+  const { active, onPreview, size } = props
 
   useEffect(() => {
     fontsReady().then(() => setFonts(true))
   }, [])
 
   const image = useMemo(
-    () => (typeof document === "undefined" ? null : textCard({ ...card, background: card.variant === "poster" && behind === "picture" ? picked.bitmap : null })),
+    () => (typeof document === "undefined" ? null : textCard({ ...card, background: card.variant === "poster" && behind === "picture" ? picked.bitmap : null }, size)),
     // fonts: draw again once Geist has loaded
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [card, behind, picked.bitmap, fonts]
+    [card, behind, picked.bitmap, fonts, size]
   )
 
   useEffect(() => {
@@ -153,7 +154,7 @@ export function TextPanel({ picked, ...props }: PanelProps & { picked: Picked })
           <span className="tool__label" id="tpl-label">
             Start from
           </span>
-          <div className="templates" role="group" aria-labelledby="tpl-label">
+          <div className={cn("templates", size.height > size.width && "is-tall")} role="group" aria-labelledby="tpl-label">
             {templates.map((t) => (
               <button
                 key={t.id}
@@ -166,7 +167,7 @@ export function TextPanel({ picked, ...props }: PanelProps & { picked: Picked })
                 }}
               >
                 <span className="template__screen">
-                  <Thumb card={t} fonts={fonts} />
+                  <Thumb card={t} fonts={fonts} size={size} />
                 </span>
                 <span className="template__name">{t.name}</span>
               </button>
