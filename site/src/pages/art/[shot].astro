@@ -1,16 +1,18 @@
 ---
 // Pictures for the README and the social preview, drawn from the site's own
-// components and captured by tools/export_readme_art.mjs. Not linked from
+// components and captured by tools/export_readme_art.py. Not linked from
 // the page, kept out of the sitemap and marked noindex.
 import "@/styles/global.css"
 import "@/styles/canvas.css"
+import "@/styles/studio.css"
 import HowBento from "@/components/HowBento.astro"
+import StudioArt from "@/components/studio/StudioArt"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
 import { cardById, site, type CardId } from "@/data/site"
 
 export function getStaticPaths() {
-  return ["hero", "og", "cards", "how"].map((shot) => ({ params: { shot } }))
+  return ["hero", "og", "cards", "how", "studio"].map((shot) => ({ params: { shot } }))
 }
 
 const { shot } = Astro.params
@@ -78,6 +80,23 @@ const order: CardId[] = ["music", "weather", "crypto", "prayer", "football", "cl
               </figure>
             )
           })}
+        </div>
+      )
+    }
+    {
+      shot === "studio" && (
+        <div class="art__hero">
+          <div class="art__copy">
+            <p class="art__eyebrow"><span class="chip chip--pink">New</span><span class="chip chip--sky">No install</span><span class="chip chip--gray">Chrome or Edge</span></p>
+            <h1>GIFs and text on any YUNZII keyboard screen</h1>
+            <p class="art__lede">The studio sends GIFs, pictures and text cards to the B75 PRO MAX, the AL80 and other YUNZII keyboards, straight from your browser.</p>
+            <p class="art__repo mono">syauqi.github.io/yunzii-b75-lcd/studio</p>
+          </div>
+          <div class="frame hue-pink">
+            <div class="panel">
+              <StudioArt client:load />
+            </div>
+          </div>
         </div>
       )
     }
@@ -178,4 +197,36 @@ const order: CardId[] = ["music", "weather", "crypto", "prayer", "football", "cl
   .art__card.is-big figcaption { font-size: 16px; }
 
   .art--how .bento { padding: 0; }
+
+  .art--studio {
+    width: 1200px;
+    height: 630px;
+    padding: 40px 48px;
+    overflow: hidden;
+  }
+  .art--studio { box-sizing: border-box; }
+  .art--studio .art__hero { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); gap: 40px; height: 100%; }
+  .art--studio .art__copy h1 { font-size: 46px; }
+  .art--studio .panel { padding: 28px 28px 0; }
+  .studio-art { padding-bottom: 20px; }
+  .studio-art__screens {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 22px;
+    padding: 28px 22px 8px;
+  }
+  .studio-art__screens figure { display: grid; gap: 10px; margin: 0; }
+  .studio-art__screens figure:first-child .studio-lcd { width: 330px !important; }
+  .studio-art__screens figure:last-child .studio-lcd { width: 118px !important; }
+  .studio-art__screens figcaption { display: flex; gap: 8px; justify-content: center; font-size: 12.5px; color: var(--fx-ink-3); }
+  .studio-art__screens figcaption b { font-weight: 500; color: var(--fx-ink-2); }
+  .studio-art__screens figcaption .mono { font-size: 11.5px; }
+  .studio-art__thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px 22px 8px;
+  }
+  .studio-art__thumbs .studio-lcd { width: 100% !important; }
 </style>

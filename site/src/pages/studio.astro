@@ -93,7 +93,16 @@ const data = [
 const external = { target: "_blank", rel: "noopener noreferrer" }
 ---
 
-<Base title={title} description={description} path="studio/" data={data}>
+<Base
+  title={title}
+  description={description}
+  path="studio/"
+  data={data}
+  image={{
+    file: "og-studio.png",
+    alt: "The yunzii-b75-lcd studio: an On air text card on a B75 PRO MAX screen, a Busy card on a tall AL80 screen, and four card templates",
+  }}
+>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top__bar">

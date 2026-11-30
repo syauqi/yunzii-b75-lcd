@@ -13,11 +13,16 @@ interface Props {
   path?: string
   /** Structured data for this page; the home page's when left out. */
   data?: unknown[]
+  /** The social preview, a 1200x630 file in public/, and what it shows. */
+  image?: { file: string; alt: string }
 }
-const { title = site.title, description = site.description, path = "", data } = Astro.props
+const { title = site.title, description = site.description, path = "", data, image } = Astro.props
 const home = path === ""
 const url = new URL(path, site.url).href
-const ogImage = new URL("og.png", site.url).href
+const ogImage = new URL(image?.file ?? "og.png", site.url).href
+const ogAlt =
+  image?.alt ??
+  "yunzii-b75-lcd: three example cards for the YUNZII B75 PRO MAX keyboard screen showing now playing, weather and a crypto price"
 
 const sourceCode = {
   "@context": "https://schema.org",
@@ -63,13 +68,14 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="yunzii-b75-lcd: three example cards for the YUNZII B75 PRO MAX keyboard screen showing now playing, weather and a crypto price"
+      content={ogAlt}
     />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogAlt} />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
     <link rel="sitemap" href={withBase("sitemap-index.xml")} />
     <meta name="theme-color" content="#f3f4f7" />

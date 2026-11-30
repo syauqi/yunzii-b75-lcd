@@ -7,10 +7,13 @@ components. Build and serve the site first, then run this:
     npm --prefix site run preview -- --port 4321 --host 127.0.0.1
     .venv\\Scripts\\python tools\\export_readme_art.py
 
-Writes docs/readme/hero.png, cards.png, how.png and the 1200x630 social preview
-to docs/og.png and site/public/og.png. It also starts the control panel in demo mode
-(sample data only) on port 7576 and captures it to docs/readme/panel.png and
-site/public/panel.png. Needs Chrome or Edge.
+Writes docs/readme/hero.png, cards.png, how.png and the 1200x630 social previews
+to docs/og.png and site/public/og.png (home page) and site/public/og-studio.png
+(studio page). It also starts the control panel in demo mode (sample data only) on
+port 7576 and captures it to docs/readme/panel.png and site/public/panel.png.
+Needs Chrome or Edge.
+
+Name pictures to make only those: export_readme_art.py studio
 """
 
 import os
@@ -91,15 +94,22 @@ def capture_panel(profile: str) -> Image.Image:
 
 
 def main() -> None:
+    wanted = set(sys.argv[1:]) or {"panel", "hero", "cards", "how", "og", "studio"}
     with tempfile.TemporaryDirectory() as profile:
-        panel = trim(capture_panel(profile), 40 * SCALE)
-        for path in (ROOT / "docs" / "readme" / "panel.png", ROOT / "site" / "public" / "panel.png"):
-            save(panel, path, README_WIDTH)
+        if "panel" in wanted:
+            panel = trim(capture_panel(profile), 40 * SCALE)
+            for path in (ROOT / "docs" / "readme" / "panel.png", ROOT / "site" / "public" / "panel.png"):
+                save(panel, path, README_WIDTH)
         for shot, height in (("hero", 900), ("cards", 1500), ("how", 1400)):
-            save(trim(capture(shot, 1280, height, profile), 48 * SCALE), ROOT / "docs" / "readme" / f"{shot}.png", README_WIDTH)
-        og = capture("og", 1200, 630, profile).resize((1200, 630), Image.Resampling.LANCZOS)
-        for path in (ROOT / "docs" / "og.png", ROOT / "site" / "public" / "og.png"):
-            save(og, path, 1200)
+            if shot in wanted:
+                save(trim(capture(shot, 1280, height, profile), 48 * SCALE), ROOT / "docs" / "readme" / f"{shot}.png", README_WIDTH)
+        if "og" in wanted:
+            og = capture("og", 1200, 630, profile).resize((1200, 630), Image.Resampling.LANCZOS)
+            for path in (ROOT / "docs" / "og.png", ROOT / "site" / "public" / "og.png"):
+                save(og, path, 1200)
+        if "studio" in wanted:
+            og = capture("studio", 1200, 630, profile).resize((1200, 630), Image.Resampling.LANCZOS)
+            save(og, ROOT / "site" / "public" / "og-studio.png", 1200)
 
 
 if __name__ == "__main__":
