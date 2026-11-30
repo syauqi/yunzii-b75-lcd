@@ -567,7 +567,7 @@
 
 .lcd[data-theme='H'] .lcd__text {
   top: 22cqw;
-  right: 6cqw;
+  right: 10cqw;
   bottom: auto;
   left: 46cqw;
   gap: 3cqw;
@@ -712,7 +712,7 @@
 
 /* Themes with a picture tile have a narrow text column: a long title wraps
    to two lines there, as the keyboard renderer does. */
-.lcd:is([data-theme='B'], [data-theme='C'], [data-theme='G']) .lcd__main {
+.lcd:is([data-theme='B'], [data-theme='C'], [data-theme='G'], [data-theme='H']) .lcd__main {
   white-space: normal;
   text-wrap: balance;
   line-height: 1.02;
