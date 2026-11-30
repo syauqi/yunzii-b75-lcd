@@ -1,6 +1,6 @@
 /* The studio: the page that drives the keyboard's screen from the browser.
    Same Frame Canvas as the home page: white frames, a tinted panel holding
-   the product (here the LCD itself), copy and controls under it. */
+   the product (here the LCD itself), copy and controls beside it. */
 
 .top__links a[aria-current="page"] {
   color: var(--fx-ink);
@@ -33,6 +33,20 @@
   margin: 20px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn--danger {
+  background: var(--fx-frame);
+  color: color-mix(in oklab, var(--hue-pink) 72%, black);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-pink) 28%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn--danger:not(:disabled):hover { background: color-mix(in oklab, var(--hue-pink) 8%, white); }
 }
 
 /* ---------- Connection bar, sticky while you work ---------- */
@@ -83,6 +97,16 @@
   color: var(--fx-ink-3);
   text-wrap: pretty;
 }
+.studio-bar__note.is-ok { color: color-mix(in oklab, var(--fx-ok) 80%, black); }
+.studio-bar__note.is-err { color: color-mix(in oklab, var(--hue-pink) 72%, black); }
+.studio-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.studio-bar__actions .btn .mono { font-size: 12.5px; }
 .studio-bar__job {
   grid-column: 1 / -1;
   display: grid;
@@ -91,69 +115,68 @@
 }
 .studio-bar__job-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   font-size: 13px;
   color: var(--fx-ink-2);
 }
 .studio-bar__job-head .mono { font-size: 12.5px; color: var(--fx-ink-3); }
+@media (max-width: 1040px) {
+  .studio-bar { grid-template-columns: minmax(0, 1fr); }
+  .studio-bar__actions { justify-content: flex-start; padding-left: 22px; }
+}
 @media (max-width: 760px) {
   /* On a phone the bar would cover half the screen; it scrolls away instead. */
-  .studio-bar { position: static; }
-}
-@media (max-width: 560px) {
-  .studio-bar { grid-template-columns: minmax(0, 1fr); padding: 14px; }
-  .studio-bar > .btn { width: 100%; }
+  .studio-bar { position: static; padding: 14px; }
+  .studio-bar__actions { padding-left: 0; }
+  .studio-bar__actions > .btn--primary { width: 100%; }
 }
 
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
+/* Page buttons, joined. */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fx-inset);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+}
+.seg__label {
+  padding: 0 8px 0 8px;
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+}
+.seg__btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: 500 13px/1 var(--font-text);
+  color: var(--fx-ink-2);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--fx-ease-out);
+}
+.seg__btn:active { transform: scale(0.96); }
+.seg__btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .seg__btn:not(:disabled):hover { background: var(--fx-frame); color: var(--fx-ink); box-shadow: 0 1px 2px oklch(0.25 0.02 260 / 0.08); }
 }
 
-/* ---------- Tools ---------- */
-
-.studio-grid {
-  display: grid;
-  gap: 16px;
-  margin-top: 16px;
-}
-@media (min-width: 900px) {
-  .studio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* ---------- Frames ---------- */
 
 .tool {
   --wash: var(--hue-blue);
   --wash-2: var(--hue-sky);
-  display: flex;
-  flex-direction: column;
   min-width: 0;
+  margin-top: 16px;
   border-radius: 28px;
   background: var(--fx-frame);
   box-shadow: var(--fx-shadow);
   overflow: clip;
-}
-.tool__stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 232px;
-  margin: 8px 8px 0;
-  padding: 24px;
-  border-radius: 20px;
-  background:
-    radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
-    radial-gradient(120% 130% at 0% 100%, color-mix(in oklab, var(--wash) 11%, transparent), transparent 80%),
-    color-mix(in oklab, var(--wash) 6%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 7%, transparent);
-}
-.tool__body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 18px;
-  padding: 20px 24px 24px;
 }
 .tool__title {
   margin: 0;
@@ -170,6 +193,92 @@
   color: var(--fx-ink-3);
   text-wrap: pretty;
 }
+
+/* ---------- The editor: one screen, three ways to fill it ---------- */
+
+.editor {
+  display: grid;
+}
+@media (min-width: 960px) {
+  .editor { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
+}
+.editor__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  margin: 8px 8px 0;
+  padding: 32px 24px;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
+    radial-gradient(120% 130% at 0% 100%, color-mix(in oklab, var(--wash) 11%, transparent), transparent 80%),
+    color-mix(in oklab, var(--wash) 6%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 7%, transparent);
+}
+@media (min-width: 960px) {
+  .editor__stage { margin: 8px 0 8px 8px; padding: 40px 32px; }
+}
+.editor__screen {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 480px);
+}
+.editor__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--fx-ink-3);
+  text-align: center;
+}
+.editor__caption span:first-child { color: var(--fx-ink-2); font-weight: 500; }
+.editor__caption .mono { font-size: 12px; }
+
+.editor__side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+}
+@media (min-width: 960px) {
+  .editor__side { padding: 24px 28px 28px; }
+}
+.editor__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+}
+.editor__panel[hidden] { display: none; }
+.editor__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.editor__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--fx-line);
+}
+.editor__cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+.editor__cost dt { font-size: 12.5px; color: var(--fx-ink-3); }
+.editor__cost dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
+
+/* Form parts. */
 .tool__fields {
   display: grid;
   gap: 14px;
@@ -208,15 +317,17 @@
 .tool__error {
   margin: 0;
   font-size: 13.5px;
-  color: color-mix(in oklab, var(--hue-pink) 70%, black);
+  color: color-mix(in oklab, var(--hue-pink) 72%, black);
 }
 .tool__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 2px;
+  align-items: center;
+  gap: 8px 12px;
 }
+.tool__actions .btn--danger { margin-left: auto; }
+.tool__hint { font-size: 13px; color: var(--fx-ink-3); }
+
 .tool [data-slot="toggle-group"] { flex-wrap: wrap; width: auto; }
 .tool [data-slot="toggle-group-item"][aria-pressed="true"] {
   position: relative;
@@ -227,7 +338,7 @@
 }
 
 /* The LCD, pixels kept square at any size. */
-.studio-lcd { width: min(100%, 368px); }
+.studio-lcd { width: 100%; }
 .studio-lcd canvas {
   display: block;
   width: 100%;
@@ -237,30 +348,34 @@
   background: #000;
 }
 
-.seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 /* File picker with drop. */
 .drop {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 12px 16px;
+  gap: 14px;
+  min-height: 72px;
+  padding: 14px 16px;
   border: 1px dashed color-mix(in oklab, var(--fx-ink) 18%, transparent);
   border-radius: 14px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--fx-ink-3);
   cursor: pointer;
   overflow-wrap: anywhere;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
-.drop svg { flex: none; width: 18px; height: 18px; color: var(--fx-ink-2); }
-.drop b { font-weight: 500; color: var(--fx-ink); }
+.drop__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fx-frame);
+  box-shadow: var(--fx-shadow);
+  color: var(--fx-ink-2);
+}
+.drop__icon svg { width: 16px; height: 16px; }
+.drop__text { display: grid; gap: 2px; min-width: 0; }
+.drop__text b { font-size: 14px; font-weight: 500; color: var(--fx-ink); }
+.drop__text span { font-size: 13px; line-height: 1.45; color: var(--fx-ink-3); }
 .drop.is-over { background: var(--fx-inset); border-color: color-mix(in oklab, var(--fx-accent) 50%, transparent); }
 .drop.is-off { cursor: progress; opacity: 0.7; }
 .drop:focus-within { outline: 2px solid var(--fx-accent); outline-offset: 2px; }
@@ -268,17 +383,61 @@
   .drop:hover { background: var(--fx-inset); }
 }
 
+/* Text card templates, each drawn small. */
+.templates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.template {
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--fx-line-2);
+  transition: box-shadow 150ms ease, background-color 150ms ease, transform 160ms var(--fx-ease-out);
+}
+.template:active { transform: scale(0.97); }
+.template__screen {
+  display: block;
+  padding: 2px;
+  border-radius: 6px;
+  background: oklch(0.17 0.006 260);
+}
+.template__screen canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  border-radius: 4px;
+}
+.template__name { padding: 0 2px; font-size: 12.5px; font-weight: 500; color: var(--fx-ink-2); }
+.template.is-on {
+  background: color-mix(in oklab, var(--fx-accent) 7%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fx-accent) 60%, transparent);
+}
+.template.is-on .template__name { color: var(--fx-accent-text); }
+@media (hover: hover) and (pointer: fine) {
+  .template:not(.is-on):hover { background: var(--fx-inset); }
+}
+
 /* Colour swatches for the text card. */
 .swatches {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .swatches label {
   position: relative;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   cursor: pointer;
 }
@@ -295,49 +454,48 @@
 .swatches input:focus-visible + span { outline: 2px solid var(--fx-accent); outline-offset: 4px; }
 .swatches label:active > span:not(.sr-only) { transform: scale(0.92); }
 
-/* This computer's clock. */
-.clock-card {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 240px;
-  padding: 18px 28px 20px;
-  border-radius: 16px;
-  text-align: center;
-}
-.clock-card b {
-  font-size: 44px;
-  line-height: 1.1;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.clock-card span { font-size: 13.5px; color: var(--fx-ink-3); }
-.clock-card .clock-card__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fx-ink-2);
-}
+/* ---------- Activity ---------- */
 
-/* The activity log stands on the panel's foot, like the home page's log. */
-.tool__stage--log {
-  align-items: stretch;
-  padding: 24px 24px 0;
+.activity__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 22px 24px 18px;
+}
+@media (min-width: 960px) {
+  .activity__head { padding: 24px 28px 20px; }
+}
+/* The log stands on the panel's foot, like the home page's log. */
+.activity__panel {
+  display: flex;
+  margin: 0 8px;
+  padding: 20px 20px 0;
   border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
+    radial-gradient(120% 130% at 0% 100%, color-mix(in oklab, var(--wash) 11%, transparent), transparent 80%),
+    color-mix(in oklab, var(--wash) 6%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wash) 7%, transparent);
 }
 .studio-log {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 208px;
-  max-height: 320px;
+  min-height: 120px;
+  max-height: 300px;
   border-radius: 16px 16px 0 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .studio-log__empty {
   margin: auto;
   padding: 24px;
   font-size: 13.5px;
   color: var(--fx-ink-3);
+  text-align: center;
 }
 .studio-log .log li { animation: studio-row 260ms var(--fx-ease-out); }
 @keyframes studio-row {

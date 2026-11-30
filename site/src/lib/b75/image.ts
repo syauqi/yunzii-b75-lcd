@@ -90,49 +90,168 @@ const font = (size: number, weight: number) => `${weight} ${size}px "Geist Varia
 export const fontsReady = () =>
   Promise.all([document.fonts.load(font(26, 600)), document.fonts.load(font(11, 500))]).catch(() => undefined)
 
-export type CardText = { label: string; main: string; sub: string; accent: string; background?: ImageBitmap | null }
+/** How a text card is laid out. */
+export type Variant = "poster" | "sign" | "status" | "light"
 
-/** A card in the style of the Poster theme: picture or colour wash, label pill, big text.
- *  Call fontsReady() first so the canvas draws in Geist. */
-export function textCard({ label, main, sub, accent, background }: CardText): ImageData {
-  const [, ctx] = canvas()
-  if (background) {
-    place(ctx, background, background.width, background.height, "cover")
-  } else {
-    const g = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT)
-    g.addColorStop(0, accent)
-    g.addColorStop(1, "#05060a")
+export type CardText = {
+  variant: Variant
+  label: string
+  main: string
+  sub: string
+  /** A #rrggbb colour. */
+  accent: string
+  /** Poster only: a picture behind the text. */
+  background?: ImageBitmap | null
+}
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) || 0)
+/** a mixed toward b by t (0 = a, 1 = b). */
+function mix(a: string, b: string, t: number): string {
+  const [x, y] = [rgb(a), rgb(b)]
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`
+}
+
+type Ctx = CanvasRenderingContext2D & { letterSpacing: string }
+
+/** Set the largest font, from start down to min, at which text fits max pixels. */
+function fitFont(ctx: CanvasRenderingContext2D, text: string, max: number, start: number, min: number, weight = 600) {
+  let size = start
+  ctx.font = font(size, weight)
+  while (size > min && ctx.measureText(text).width > max) ctx.font = font(--size, weight)
+  return size
+}
+
+function pill(ctx: Ctx, text: string, x: number, y: number, fill: string, ink: string) {
+  ctx.font = font(8, 600)
+  ctx.letterSpacing = "0.4px"
+  const w = Math.min(WIDTH - x - 4, ctx.measureText(text).width + 12)
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, 14, 7)
+  ctx.fill()
+  ctx.fillStyle = ink
+  ctx.textBaseline = "middle"
+  ctx.fillText(text, x + 6, y + 7.5, w - 12)
+  ctx.letterSpacing = "0px"
+}
+
+/** A card drawn in one of four layouts. Call fontsReady() first so the canvas draws in Geist. */
+export function textCard({ variant, label, main, sub, accent, background }: CardText): ImageData {
+  const [, c] = canvas()
+  const ctx = c as Ctx
+  const cap = label.toUpperCase()
+  ctx.letterSpacing = "0px"
+  ctx.textAlign = "left"
+  ctx.textBaseline = "alphabetic"
+
+  if (variant === "poster") {
+    // A picture or a colour wash, darkened toward the foot, the label in a pill.
+    if (background) {
+      place(ctx, background, background.width, background.height, "cover")
+    } else {
+      const g = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT)
+      g.addColorStop(0, accent)
+      g.addColorStop(1, "#05060a")
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+    }
+    const fade = ctx.createLinearGradient(0, HEIGHT * 0.25, 0, HEIGHT)
+    fade.addColorStop(0, "rgba(0,0,0,0)")
+    fade.addColorStop(1, "rgba(0,0,0,0.85)")
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+    if (cap) pill(ctx, cap, 6, 6, "rgba(0,0,0,0.55)", "#fff")
+    ctx.textBaseline = "alphabetic"
+    fitFont(ctx, main, WIDTH - 16, 26, 12)
+    ctx.fillStyle = "#fff"
+    ctx.fillText(main, 8, sub ? 72 : 86, WIDTH - 16)
+    if (sub) {
+      ctx.font = font(11, 500)
+      ctx.fillStyle = mix(accent, "#ffffff", 0.45)
+      ctx.fillText(sub, 8, 88, WIDTH - 16)
+    }
+  } else if (variant === "sign") {
+    // A lit sign: solid colour, a thin inner frame, everything centred.
+    const g = ctx.createLinearGradient(0, 0, 0, HEIGHT)
+    g.addColorStop(0, mix(accent, "#ffffff", 0.08))
+    g.addColorStop(1, mix(accent, "#000000", 0.28))
     ctx.fillStyle = g
     ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  }
-  const fade = ctx.createLinearGradient(0, HEIGHT * 0.25, 0, HEIGHT)
-  fade.addColorStop(0, "rgba(0,0,0,0)")
-  fade.addColorStop(1, "rgba(0,0,0,0.85)")
-  ctx.fillStyle = fade
-  ctx.fillRect(0, 0, WIDTH, HEIGHT)
-
-  if (label) {
-    ctx.font = font(8, 600)
-    const text = label.toUpperCase()
-    const w = Math.min(WIDTH - 10, ctx.measureText(text).width + 12)
-    ctx.fillStyle = "rgba(0,0,0,0.6)"
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"
+    ctx.lineWidth = 1
     ctx.beginPath()
-    ctx.roundRect(5, 5, w, 14, 7)
-    ctx.fill()
-    ctx.fillStyle = "#fff"
+    ctx.roundRect(4.5, 4.5, WIDTH - 9, HEIGHT - 9, 8)
+    ctx.stroke()
+    ctx.textAlign = "center"
     ctx.textBaseline = "middle"
-    ctx.fillText(text, 11, 12.5, WIDTH - 22)
-  }
-  ctx.textBaseline = "alphabetic"
-  let size = 26
-  ctx.font = font(size, 600)
-  while (size > 12 && ctx.measureText(main).width > WIDTH - 16) ctx.font = font(--size, 600)
-  ctx.fillStyle = "#fff"
-  ctx.fillText(main, 8, sub ? 74 : 86, WIDTH - 16)
-  if (sub) {
-    ctx.font = font(11, 500)
+    if (cap) {
+      ctx.font = font(8, 600)
+      ctx.letterSpacing = "1.2px"
+      ctx.fillStyle = "rgba(255,255,255,0.78)"
+      ctx.fillText(cap, WIDTH / 2, 19, WIDTH - 24)
+      ctx.letterSpacing = "0px"
+    }
+    fitFont(ctx, main, WIDTH - 24, 32, 12)
+    ctx.fillStyle = "#fff"
+    ctx.fillText(main, WIDTH / 2, sub ? 49 : 53, WIDTH - 24)
+    if (sub) {
+      ctx.font = font(10, 500)
+      ctx.fillStyle = "rgba(255,255,255,0.86)"
+      ctx.fillText(sub, WIDTH / 2, 74, WIDTH - 24)
+    }
+  } else if (variant === "status") {
+    // A status board: dark ground, a coloured edge and a lit dot by the label.
+    ctx.fillStyle = "#0d1017"
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+    const glow = ctx.createRadialGradient(WIDTH, 0, 0, WIDTH, 0, 130)
+    glow.addColorStop(0, mix(accent, "#0d1017", 0.55))
+    glow.addColorStop(1, "rgba(13,16,23,0)")
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
     ctx.fillStyle = accent
-    ctx.fillText(sub, 8, 89, WIDTH - 16)
+    ctx.fillRect(0, 0, 4, HEIGHT)
+    ctx.beginPath()
+    ctx.arc(16, 17, 6, 0, Math.PI * 2)
+    ctx.fillStyle = mix(accent, "#0d1017", 0.6)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(16, 17, 3.2, 0, Math.PI * 2)
+    ctx.fillStyle = accent
+    ctx.fill()
+    if (cap) {
+      ctx.font = font(8, 600)
+      ctx.letterSpacing = "0.8px"
+      ctx.fillStyle = "#aab2c0"
+      ctx.textBaseline = "middle"
+      ctx.fillText(cap, 27, 17.5, WIDTH - 36)
+      ctx.letterSpacing = "0px"
+    }
+    ctx.textBaseline = "alphabetic"
+    fitFont(ctx, main, WIDTH - 24, 24, 12)
+    ctx.fillStyle = "#fff"
+    ctx.fillText(main, 12, sub ? 60 : 66, WIDTH - 24)
+    if (sub) {
+      ctx.font = font(10.5, 500)
+      ctx.fillStyle = mix(accent, "#ffffff", 0.5)
+      ctx.fillText(sub, 12, 80, WIDTH - 24)
+    }
+  } else {
+    // Light: a pale wash of the colour, dark ink, the label as a chip.
+    const g = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT)
+    g.addColorStop(0, mix(accent, "#ffffff", 0.9))
+    g.addColorStop(1, mix(accent, "#ffffff", 0.76))
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+    if (cap) pill(ctx, cap, 8, 8, mix(accent, "#ffffff", 0.62), mix(accent, "#000000", 0.45))
+    ctx.textBaseline = "alphabetic"
+    fitFont(ctx, main, WIDTH - 18, 26, 12)
+    ctx.fillStyle = "#161a22"
+    ctx.fillText(main, 9, sub ? 68 : 80, WIDTH - 18)
+    if (sub) {
+      ctx.font = font(10.5, 500)
+      ctx.fillStyle = "#4f5666"
+      ctx.fillText(sub, 9, 85, WIDTH - 18)
+    }
   }
   return ctx.getImageData(0, 0, WIDTH, HEIGHT)
 }

@@ -19,8 +19,35 @@ export type Label = { doing: string; done: string }
 /** Sends one sequence to the keyboard. flashKb is how much of its flash the sequence writes. */
 export type Send = (label: Label, steps: Step[], flashKb?: number) => Promise<boolean>
 
+export type Preview = { image?: ImageData | null; frames?: ImageData[]; fps?: number }
+
+/** What every editor panel gets from the page. */
+export type PanelProps = {
+  /** This panel's tab is the one open: it owns the preview. */
+  active: boolean
+  /** Show this on the big screen. */
+  onPreview: (p: Preview) => void
+  connected: boolean
+  /** Connected and nothing sending. */
+  ready: boolean
+  sending: boolean
+  send: Send
+}
+
 /** The keyboard's screen at 160 x 96, colours cut to what the LCD can show. Plays frames at fps. */
-export function Lcd({ image, frames, fps = 10, label }: { image?: ImageData | null; frames?: ImageData[]; fps?: number; label: string }) {
+export function Lcd({
+  image,
+  frames,
+  fps = 10,
+  label,
+  className,
+}: {
+  image?: ImageData | null
+  frames?: ImageData[]
+  fps?: number
+  label: string
+  className?: string
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const shown = useMemo(() => (frames?.length ? frames : image ? [image] : []).map(asShown), [image, frames])
 
@@ -43,7 +70,7 @@ export function Lcd({ image, frames, fps = 10, label }: { image?: ImageData | nu
   }, [shown, fps])
 
   return (
-    <div className="screen studio-lcd">
+    <div className={cn("screen studio-lcd", className)}>
       <canvas ref={ref} width={WIDTH} height={HEIGHT} className="lcd" role="img" aria-label={label} />
     </div>
   )
@@ -84,10 +111,12 @@ export function Drop({
         take(e.dataTransfer.files[0])
       }}
     >
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 10v2a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {children}
+      <span className="drop__icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none">
+          <path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 10v2a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <span className="drop__text">{children}</span>
       <input ref={input} id={id} type="file" accept={accept} className="sr-only" disabled={disabled} onChange={(e) => take(e.target.files?.[0])} />
     </label>
   )
@@ -166,6 +195,13 @@ export function Confirm({
       </AlertDialogContent>
     </AlertDialog>
   )
+}
+
+/** Why a send button is off, said once under it. */
+export function Hint({ connected, sending }: { connected: boolean; sending: boolean }) {
+  if (sending) return <p className="tool__fine">Sending. Keep this tab open until it finishes.</p>
+  if (!connected) return <p className="tool__fine">Connect the keyboard above to send.</p>
+  return null
 }
 
 export const one = (v: number | readonly number[]) => (Array.isArray(v) ? v[0] : (v as number))
