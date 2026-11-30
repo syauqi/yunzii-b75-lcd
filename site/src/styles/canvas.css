@@ -302,7 +302,9 @@ kbd svg,
   --wash: var(--hue-blue);
   --wash-2: var(--hue-sky);
   min-width: 0;
-  padding: 8px;
+  /* No padding at the foot: the panel and its card run to the frame's
+     edge, which clips them. */
+  padding: 8px 8px 0;
   border-radius: 28px;
   background: var(--fx-frame);
   box-shadow: var(--fx-shadow);
@@ -481,7 +483,8 @@ kbd svg,
   min-height: var(--tile-h, 280px);
   margin: 8px 8px 0;
   padding: 24px 24px 0;
-  border-radius: 20px;
+  /* Square at the foot: the card inside goes straight down to this edge. */
+  border-radius: 20px 20px 0 0;
   overflow: hidden;
   background:
     radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--wash-2) 13%, transparent), transparent 80%),
@@ -502,8 +505,18 @@ kbd svg,
   box-shadow: var(--fx-shadow-float);
   border-radius: 16px;
 }
+/* React pictures arrive wrapped in an astro-island element; it passes
+   the panel's height straight through to the card. */
+.tile__panel > astro-island,
+.panel > astro-island {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
 .tile__panel > .float,
-.panel > .float {
+.panel > .float,
+.tile__panel > astro-island > .float,
+.panel > astro-island > .float {
   flex: 1 0 auto;
   padding-bottom: 14px;
   /* Seated on the panel's bottom edge: rounded on top, square at the foot. */
