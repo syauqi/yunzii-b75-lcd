@@ -97,7 +97,7 @@ Picking a card by hand dismisses whatever alert was on screen. A new alert still
 
 | Key | Meaning |
 |---|---|
-| `theme` | A letter from A to H, or a map such as `{"default": "A", "claude": "E"}` |
+| `theme` | A letter from A to I, or a map such as `{"default": "A", "claude": "E"}` |
 | `location` | Name, latitude and longitude for weather and prayer times |
 | `crypto` | CoinGecko coin id, the symbol to print, and the currency |
 | `whatsapp.sender` | Contact name as it appears in the notification. Leave empty to turn the card off. |
@@ -109,9 +109,9 @@ Picking a card by hand dismisses whatever alert was on screen. A new alert still
 | `backgrounds` | Optional picture behind a card, for example `{"rain": "art/rain.png"}` |
 | `ics` | Path or URL of a calendar feed. Recurring events are skipped. |
 
-There are eight themes. Each one can draw every card.
+There are nine themes. Each one can draw every card. Canvas (I) is a light theme in the style of the project site.
 
-![The same card drawn in eight themes: Poster, Split, Pixel, Terminal, Big type, Glass, E-ink, Neon](docs/themes.png)
+![The same card drawn in nine themes: Poster, Split, Pixel, Terminal, Big type, Glass, E-ink, Neon, Canvas](docs/themes.png)
 
 Card text uses Segoe UI and the other fonts that ship with Windows. If Font Awesome 6 Free happens to be installed for your user, the cards get icons. Without it they get a coloured dot.
 
@@ -190,6 +190,8 @@ The protocol work started from two projects on the YUNZII AL80:
 
 - [snackdriven/al80-lcd](https://github.com/snackdriven/al80-lcd), a detailed reverse-engineering log
 - [snokatt/yunlcd](https://codeberg.org/snokatt/yunlcd), a Python CLI and a short protocol description
+
+The sample photos in the demo pictures come from Wikimedia Commons and are CC0 or public domain. Authors and links are in [docs/photos/CREDITS.md](docs/photos/CREDITS.md).
 
 ## License
 
