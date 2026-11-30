@@ -2,15 +2,22 @@
 
 Put live information on the small screen of a YUNZII B75 PRO MAX keyboard: the song that is playing, the weather, a price, a message, whatever you want to glance at without leaving what you are doing.
 
-It is a Python program for Windows. It talks to the keyboard over USB and draws 160x96 cards on the built-in screen. The YUNZII app is not involved.
+It is a Python program for Windows. It talks to the keyboard over the USB cable and draws 160x96 cards on the built-in screen. The YUNZII app is not involved.
 
-![Ten sample cards: now playing, weather, Bitcoin price, prayer time, football fixture, Claude Code status, WhatsApp message, Steam game, alert, daily picture](docs/cards.png)
+[![Tests](https://github.com/syauqi/yunzii-b75-lcd/actions/workflows/tests.yml/badge.svg)](https://github.com/syauqi/yunzii-b75-lcd/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f5bd8)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-4b5563)
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-4b5563)
 
-Website: https://syauqi.github.io/yunzii-b75-lcd/
+![The keyboard's top-right corner with its screen showing a now playing card, above the hotkeys and the seven cards stored on the keyboard](docs/readme/hero.png)
+
+[Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Install](#install) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
 
 This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 
 ## What it shows
+
+![Ten sample cards: now playing, weather, Bitcoin price, prayer time, football fixture, Claude Code status, WhatsApp message, daily picture, Steam game and alert](docs/readme/cards.png)
 
 | Card | Where the data comes from |
 |---|---|
@@ -25,7 +32,25 @@ This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 | Alert | Anything you send from the command line |
 | Daily picture | One image a day from your `art/` folder |
 
-Alerts, WhatsApp and Claude Code take over the screen when they fire. Music and a running game come next. When nothing is happening the screen rotates through the cards listed in your config.
+Alerts, WhatsApp and Claude Code take over the screen when they fire. Music and a running game come next. When nothing is happening, the screen rotates through the cards listed in your config.
+
+## How it works
+
+![The daemon's log with uploads and toggles, the cost of an upload next to a toggle, the five priority layers, and where each card's data comes from](docs/readme/how.png)
+
+The keyboard exposes a vendor HID interface (usage page `0xFF60`). Three opcodes drive the screen: `0x40` announces a command, `0x41` carries data and `0x42` finishes it. A picture is 30,720 bytes of RGB565 and takes about 1.5 seconds to send. [PROTOCOL.md](PROTOCOL.md) has the details and says which parts were measured on the device.
+
+Uploading a picture writes to flash inside the display module, and nobody outside YUNZII knows how many writes that flash survives. So the program avoids uploads where it can. The keyboard keeps a list of pictures and can step through it with one command that uploads nothing. Each card gets a slot in that list, and rotating, flipping with the hotkeys and coming back from an alert are all steps through it. A card is uploaded again only when its content has changed, with a daily cap on top.
+
+When several cards want the screen, the highest layer wins: a pinned card, then alerts, WhatsApp and Claude Code, then a card you picked with a hotkey, then music or a game, then the rotation.
+
+## Themes
+
+There are nine themes, and each one can draw every card. Canvas (I) is a light theme in the style of the project site. The sheet below is the real output of the renderer, enlarged three times.
+
+![The now playing card drawn in nine themes: Poster, Split, Pixel, Terminal, Big type, Glass, E-ink, Neon and Canvas](docs/themes.png)
+
+Card text uses Segoe UI and the other fonts that ship with Windows. If Font Awesome 6 Free is installed for your user, the cards get icons. Without it they get a coloured dot.
 
 ## Requirements
 
@@ -109,18 +134,6 @@ Picking a card by hand dismisses whatever alert was on screen. A new alert still
 | `backgrounds` | Optional picture behind a card, for example `{"rain": "art/rain.png"}` |
 | `ics` | Path or URL of a calendar feed. Recurring events are skipped. |
 
-There are nine themes. Each one can draw every card. Canvas (I) is a light theme in the style of the project site.
-
-![The same card drawn in nine themes: Poster, Split, Pixel, Terminal, Big type, Glass, E-ink, Neon, Canvas](docs/themes.png)
-
-Card text uses Segoe UI and the other fonts that ship with Windows. If Font Awesome 6 Free happens to be installed for your user, the cards get icons. Without it they get a coloured dot.
-
-## How it works
-
-The keyboard exposes a vendor HID interface (usage page `0xFF60`). Three opcodes are enough to drive the screen: `0x40` announces a command, `0x41` carries data, `0x42` finishes. A picture is 30,720 bytes of RGB565 and takes about 1.5 seconds to send. The details, and which parts were measured on the device, are in [PROTOCOL.md](PROTOCOL.md).
-
-Uploading a picture writes to flash inside the display module, and nobody outside YUNZII knows how many writes that flash survives. So the program avoids uploads where it can. The keyboard keeps a list of pictures and can step through them with a single command that uploads nothing. Each card gets a slot in that list. Rotating, flipping with the hotkeys and returning from an alert are all steps through the list. A card is uploaded again only when its content has changed, and a daily cap sits on top of that.
-
 ## Safety
 
 - The program sends three opcodes and refuses everything else. The bootloader and firmware opcodes `0xB0` to `0xB7` are blocked a second time inside the only function that writes to the device.
@@ -143,6 +156,8 @@ You use this at your own risk. It worked on my keyboard. I cannot promise it wil
 A card is a function in `b75lcd/providers.py` that returns a `Spec` (label, main text, second line, accent colour, optional image) or `None` when it has nothing to show. Add it to `PROVIDERS` and to `rotation` in your config.
 
 A theme is a function in `b75lcd/themes.py` that takes a `Spec` and returns a 160x96 Pillow image. Add it to `THEMES`. `python design_lab/lab.py` renders every card in every theme so you can compare them.
+
+The pictures in this README come from two scripts. `tools/export_demo.py` renders the theme sheet with the real renderer. `tools/export_readme_art.py` captures the other pictures from pages on the website, so build and serve the site first (the script's docstring has the commands).
 
 ## Claude Code status
 
@@ -191,7 +206,7 @@ The protocol work started from two projects on the YUNZII AL80:
 - [snackdriven/al80-lcd](https://github.com/snackdriven/al80-lcd), a detailed reverse-engineering log
 - [snokatt/yunlcd](https://codeberg.org/snokatt/yunlcd), a Python CLI and a short protocol description
 
-The sample photos in the demo pictures come from Wikimedia Commons and are CC0 or public domain. Authors and links are in [docs/photos/CREDITS.md](docs/photos/CREDITS.md).
+The sample photos on the cards come from Wikimedia Commons and are CC0 or public domain. Authors and links are in [docs/photos/CREDITS.md](docs/photos/CREDITS.md).
 
 ## License
 

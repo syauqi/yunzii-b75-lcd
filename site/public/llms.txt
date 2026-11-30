@@ -21,7 +21,7 @@ Each item is a card, a 160x96 picture drawn on the PC and stored on the keyboard
 - Alerts: anything sent from the command line.
 - Daily picture: a different picture each day.
 
-There are 8 interchangeable card themes, set in config.json: A Poster, B Split, C Pixel, D Terminal, E Big type, F Glass, G E-ink, H Neon.
+There are 9 interchangeable card themes, set in config.json: A Poster, B Split, C Pixel, D Terminal, E Big type, F Glass, G E-ink, H Neon, I Canvas (a light theme in the style of the site).
 
 ## How it works
 
