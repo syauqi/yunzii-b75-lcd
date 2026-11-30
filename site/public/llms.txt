@@ -34,6 +34,10 @@ There are 9 interchangeable card themes, set in config.json: A Poster, B Split, 
 
 `python -m b75lcd panel --open` serves a page on http://127.0.0.1:7575. It shows the card on screen and the cards stored on the keyboard, and lets you choose, pin or step through cards, switch the keyboard between cards, its GIF page and its clock, pick one of the nine themes with live previews, send an alert, upload an animation to the GIF page, put a picture behind a card, edit the rotation and the rest of config.json, and start or stop the daemon. It listens on 127.0.0.1 only, needs a per-session token for every API call, and refuses other origins and host names.
 
+## Studio
+
+https://syauqi.github.io/yunzii-b75-lcd/studio/ drives the screen from Chrome or Edge through WebHID, with nothing to install. It sends a picture or a text card to the picture page, sends an animation to the GIF page, switches pages and sets the clock. Files are resized in the browser tab and go straight to the keyboard. It uses a TypeScript port of protocol.py that CI checks byte for byte against the Python one, with the same opcode allow-list and bootloader block. Live cards need the Python tool.
+
 ## Safety
 
 - Only three opcodes are ever sent, checked against an allow-list.

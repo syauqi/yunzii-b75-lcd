@@ -281,6 +281,12 @@ export const faqs: Faq[] = [
       "No. The control panel at http://127.0.0.1:7575 shows what is on the keyboard and lets you choose cards, switch themes, send alerts and GIFs, and change the settings. It can start when you log in.",
   },
   {
+    id: "studio",
+    question: "Can I try it without installing anything?",
+    answer:
+      "Partly. The studio page on this site sends pictures, text cards and GIFs to the keyboard and sets its clock, from Chrome or Edge with nothing to install. The live cards need the Python tool on Windows.",
+  },
+  {
     id: "wireless",
     question: "Does it work when the keyboard is wireless?",
     answer:
@@ -320,6 +326,6 @@ export const faqs: Faq[] = [
     id: "platforms",
     question: "Does the tool run on macOS or Linux?",
     answer:
-      "Windows only for now. The protocol notes are in PROTOCOL.md for anyone who wants to port it.",
+      "The tool is Windows only for now. The studio page needs only Chrome or Edge, though it has been tried on Windows alone. The protocol notes are in PROTOCOL.md for anyone who wants to port the tool.",
   },
 ]

@@ -14,6 +14,7 @@ const nav = [
   { href: "#how", label: "How it works" },
   { href: "#install", label: "Install" },
   { href: "#panel", label: "Panel" },
+  { href: withBase("studio/"), label: "Studio" },
   { href: "#safety", label: "Safety" },
   { href: "#questions", label: "Questions" },
 ]
@@ -91,7 +92,7 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
         <p class="hero__lede">{site.lede}</p>
         <div class="hero__actions">
           <a class="btn btn--primary" href={site.repo} {...external}>{site.action}</a>
-          <a class="btn btn--quiet" href="#how">See how it works</a>
+          <a class="btn btn--quiet" href={withBase("studio/")}>Try it in your browser</a>
         </div>
         <dl class="hero__facts">
           <div><dt>Screen</dt><dd>160 × 96</dd></div>
@@ -225,6 +226,16 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
           </div>
         </div>
       </div>
+      <div class="foot__cta tile--tint hue-pink studio-cta">
+        <div>
+          <h3>Or skip the install</h3>
+          <p>
+            The studio on this site sends pictures, text cards and GIFs to the keyboard and sets its clock, straight from Chrome or Edge.
+            Live cards still need the tool.
+          </p>
+        </div>
+        <a class="btn btn--primary" href={withBase("studio/")}>Open the studio</a>
+      </div>
     </section>
 
     <!-- Safety: what it writes, beside what it has been tested on. -->
@@ -301,6 +312,7 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
           <li><a href="#themes">Themes</a></li>
           <li><a href="#how">How it works</a></li>
           <li><a href="#install">Install</a></li>
+          <li><a href={withBase("studio/")}>Studio</a></li>
         </ul>
       </div>
       <div>

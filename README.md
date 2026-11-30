@@ -11,7 +11,7 @@ It is a Python program for Windows. It talks to the keyboard over the USB cable 
 
 ![The keyboard's top-right corner with its screen showing a now playing card, above the hotkeys and the seven cards stored on the keyboard](docs/readme/hero.png)
 
-[Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Install](#install) · [Control panel](#control-panel) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
+[Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Studio, no install](https://syauqi.github.io/yunzii-b75-lcd/studio/) · [Install](#install) · [Control panel](#control-panel) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
 
 This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 
@@ -132,6 +132,14 @@ It starts the daemon if it is not running (`--no-daemon` turns that off). Changi
 The panel only listens on 127.0.0.1. Every API call needs a token that is written into the page when it is served, and requests from other sites or other host names are refused, so a web page you visit cannot drive the keyboard.
 
 The built page is in `b75lcd/web`, so you do not need Node to run it. To change it, edit `panel/` and run `npm --prefix panel install` and `npm --prefix panel run build`.
+
+## Studio, no install
+
+[The studio](https://syauqi.github.io/yunzii-b75-lcd/studio/) is a page on the website that talks to the keyboard straight from Chrome or Edge through WebHID. It sends a picture or a text card to the picture page, sends a GIF to the GIF page, switches pages and sets the clock. Nothing is installed, and the files you pick are resized in the browser tab and sent from there to the keyboard.
+
+It builds its reports with [`site/src/lib/b75/protocol.ts`](site/src/lib/b75/protocol.ts), a port of `protocol.py` with the same opcode allow-list and bootloader block. CI checks it byte for byte against the Python code before every deploy (`node scripts/protocol.test.ts` in `site/`).
+
+Close the YUNZII web configurator and run `python -m b75lcd stop` before you connect, so only one program writes to the screen. Live cards still need the Python tool.
 
 ## Hotkeys
 

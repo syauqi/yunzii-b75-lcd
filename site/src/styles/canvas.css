@@ -1041,7 +1041,8 @@ li[data-state="on"] .stack__state {
   border-radius: 28px;
   box-shadow: var(--fx-shadow);
 }
-.foot__cta h2 {
+.foot__cta h2,
+.foot__cta h3 {
   margin: 0;
   font-size: 22px;
   line-height: 1.25;
@@ -1174,3 +1175,7 @@ li[data-state="on"] .stack__state {
   .meter i { transition: none; }
   .js .reveal:not(.is-in) .src tbody tr { opacity: 1; transform: none; }
 }
+
+/* The studio's call to action, under the control panel. */
+.studio-cta { margin-top: 40px; }
+.studio-cta p { max-width: 62ch; }
