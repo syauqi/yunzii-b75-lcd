@@ -74,7 +74,8 @@ export const cards: Card[] = [
     c1: "28 52 92",
     c2: "8 14 34",
     c3: "90 150 230",
-    alt: "Weather card: Jakarta, 29 degrees, rain",
+    photo: "weather.jpg",
+    alt: "Weather card: Jakarta, 29 degrees, rain, over a photo of raindrops on a window",
   },
   {
     id: "crypto",

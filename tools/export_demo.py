@@ -56,7 +56,7 @@ def sheet(tiles, cols, scale=3, pad=12, cap=20):
 
 def main() -> None:
     # Only the published sample photos, never the private pictures in art/.
-    themes.set_backgrounds({k: str(PHOTOS / f"{k}.jpg") for k in ("football", "prayer", "daily")})
+    themes.set_backgrounds({k: str(PHOTOS / f"{k}.jpg") for k in ("weather", "football", "prayer", "daily")})
     (OUT / "cards").mkdir(parents=True, exist_ok=True)
     tiles = []
     for spec in SAMPLES:
