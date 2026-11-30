@@ -3,12 +3,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 export function LogCard({ lines }: { lines: string[] }) {
-  const end = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const last = lines[lines.length - 1]
 
-  // Keep the newest line in view as the log grows.
+  // Keep the newest line in view as the log grows. Only the log box scrolls, never the
+  // page: scrollIntoView would drag the whole window down to here on every new line.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" })
+    const viewport = body.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]')
+    if (!viewport) return
+    const nearEnd = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 80
+    if (nearEnd || viewport.scrollTop === 0) viewport.scrollTop = viewport.scrollHeight
   }, [last])
 
   return (
@@ -19,7 +23,7 @@ export function LogCard({ lines }: { lines: string[] }) {
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-56 rounded-lg bg-muted">
-          <div className="flex flex-col gap-0.5 p-3 font-mono text-[11.5px] leading-relaxed">
+          <div ref={body} className="flex flex-col gap-0.5 p-3 font-mono text-[11.5px] leading-relaxed" role="log" aria-live="off">
             {lines.length === 0 ? (
               <span className="text-muted-foreground">Nothing logged yet.</span>
             ) : (
@@ -29,7 +33,6 @@ export function LogCard({ lines }: { lines: string[] }) {
                 </span>
               ))
             )}
-            <div ref={end} />
           </div>
         </ScrollArea>
       </CardContent>
