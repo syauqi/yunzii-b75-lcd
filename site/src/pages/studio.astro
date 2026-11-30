@@ -1,0 +1,109 @@
+---
+import Base from "@/layouts/Base.astro"
+import Studio from "@/components/studio/Studio"
+import { site } from "@/data/site"
+import { withBase } from "@/lib/base"
+import "@/styles/studio.css"
+
+const home = withBase("")
+const nav = [
+  { href: `${home}#cards`, label: "Cards" },
+  { href: `${home}#install`, label: "Install" },
+  { href: `${home}#panel`, label: "Panel" },
+  { href: withBase("studio/"), label: "Studio", current: true },
+]
+
+const questions = [
+  {
+    question: "Which browsers work?",
+    answer: "Chrome and Edge on a computer. They are the browsers with WebHID, the part of the web platform that talks to USB devices. Firefox, Safari and phones do not have it.",
+  },
+  {
+    question: "Does anything leave my computer?",
+    answer: "No. The page is static files, and the pictures and GIFs you choose are resized and sent from this tab straight to the keyboard.",
+  },
+  {
+    question: "Why does connecting fail?",
+    answer: "Another program has the screen open. Close the YUNZII web configurator, run b75lcd stop if the tool runs, and use a USB cable: the screen channel does not exist over 2.4G or Bluetooth.",
+  },
+  {
+    question: "What does it send?",
+    answer: "The same reports as the Python tool, built by a port of its code that is checked byte for byte against it. Only opcodes 0x40, 0x41 and 0x42 can be sent, and 0xB0 to 0xB7 are refused before the write.",
+  },
+]
+
+const external = { target: "_blank", rel: "noopener noreferrer" }
+---
+
+<Base
+  title="Studio: yunzii-b75-lcd"
+  description="Send pictures, text cards and GIFs to the YUNZII B75 PRO MAX screen and set its clock, from Chrome or Edge with nothing to install."
+  path="studio/"
+>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__bar">
+      <a class="logo" href={home}>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="5" fill="oklch(0.6 0.2 262 / 0.12)" stroke="oklch(0.52 0.2 262)" stroke-width="1.5"></rect>
+          <rect x="5" y="8" width="9" height="2.4" rx="1.2" fill="oklch(0.52 0.2 262)"></rect>
+          <rect x="5" y="12.6" width="14" height="3.4" rx="1.4" fill="oklch(0.52 0.2 262 / 0.45)"></rect>
+        </svg>
+        {site.name}
+      </a>
+      <nav class="top__links" aria-label="Main">
+        {nav.map((item) => <a href={item.href} aria-current={item.current ? "page" : undefined}>{item.label}</a>)}
+      </nav>
+      <a class="btn btn--quiet btn--sm" href={site.repo} {...external}>GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="studio-head">
+        <h1>Studio</h1>
+        <p>
+          Put your own picture, text or GIF on the keyboard's screen, or set its clock, from this page. It needs Chrome or Edge on a computer
+          and the keyboard on its USB cable. Nothing to install.
+        </p>
+        <ul class="studio-head__facts" aria-label="At a glance">
+          <li class="chip chip--green">Runs in this tab</li>
+          <li class="chip chip--sky">Files stay on your computer</li>
+          <li class="chip chip--gray">Same opcode allow-list as the tool</li>
+        </ul>
+      </div>
+
+      <Studio client:load />
+
+      <div class="studio-more tile--tint hue-blue">
+        <div>
+          <h2>Live cards need the tool</h2>
+          <p>
+            Now playing, weather, prices, prayer times, scores and messages change through the day, so they come from b75lcd running on
+            Windows. The studio sends only what you give it.
+          </p>
+        </div>
+        <a class="btn btn--primary" href={`${home}#install`}>See the install</a>
+      </div>
+    </div>
+
+    <section class="wrap section faq" aria-labelledby="studio-q">
+      <div class="faq__grid">
+        <div class="section__head">
+          <h2 id="studio-q">Questions</h2>
+          <p>About the studio. The home page has the rest.</p>
+        </div>
+        <div class="faq__list">
+          {questions.map((q) => <div class="faq__item"><h3>{q.question}</h3><p>{q.answer}</p></div>)}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <div class="foot__legal">
+      <span>{site.disclaimer}</span>
+      <span><a href={home}>Home</a> · <a href={site.repo} {...external}>Repository</a> · <a href={site.protocolDoc} {...external}>PROTOCOL.md</a></span>
+    </div>
+  </footer>
+</Base>

@@ -1,0 +1,149 @@
+// The keyboard's screen interface over WebHID (Chrome and Edge on desktop).
+// Mirrors b75lcd/device.py: one write path that checks every opcode, an echo for each
+// report, up to six attempts, a pause when the display module says it is busy.
+import { checkOp, PID, REPORT_LEN, type Step, USAGE, USAGE_PAGE, VID } from "./protocol"
+
+// The parts of the WebHID API used here (not in TypeScript's DOM types yet).
+type HIDCollection = { usagePage: number; usage: number }
+type HIDInputReportEvent = Event & { reportId: number; data: DataView; device: HIDDevice }
+export type HIDDevice = EventTarget & {
+  opened: boolean
+  productName: string
+  vendorId: number
+  productId: number
+  collections: HIDCollection[]
+  open(): Promise<void>
+  close(): Promise<void>
+  sendReport(reportId: number, data: BufferSource): Promise<void>
+}
+type HID = EventTarget & {
+  requestDevice(options: { filters: Record<string, number>[] }): Promise<HIDDevice[]>
+  getDevices(): Promise<HIDDevice[]>
+}
+
+const ACK_BUSY = 0x0f
+const ACK_TIMEOUT_MS = 1000
+const MAX_ATTEMPTS = 6
+const FILTER = { vendorId: VID, productId: PID, usagePage: USAGE_PAGE, usage: USAGE }
+
+const hid = (): HID | undefined => (navigator as Navigator & { hid?: HID }).hid
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const isScreen = (d: HIDDevice) =>
+  d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === USAGE_PAGE && c.usage === USAGE)
+
+export const webHidSupported = () => typeof navigator !== "undefined" && Boolean(hid()) && window.isSecureContext
+
+/** Call back when a keyboard is unplugged. Returns the function that stops listening. */
+export function onUnplug(cb: (device: HIDDevice) => void): () => void {
+  const api = hid()
+  if (!api) return () => undefined
+  const listener = (e: Event) => cb((e as Event & { device: HIDDevice }).device)
+  api.addEventListener("disconnect", listener)
+  return () => api.removeEventListener("disconnect", listener)
+}
+
+export class Keyboard {
+  private replies: Uint8Array[] = []
+  private wake: (() => void) | null = null
+  private busy: Promise<unknown> = Promise.resolve()
+  resends = 0
+
+  private constructor(readonly device: HIDDevice) {
+    device.addEventListener("inputreport", this.onReport)
+  }
+
+  /** Open the keyboard: the one this site may already use, else through the browser's chooser.
+   *  Null when the chooser is closed without a pick. */
+  static async connect(): Promise<Keyboard | null> {
+    const api = hid()
+    if (!api) throw new Error("This browser cannot talk to USB devices. Use Chrome or Edge on a computer.")
+    const known = (await api.getDevices()).find(isScreen)
+    if (known) return Keyboard.open(known)
+    const chosen = (await api.requestDevice({ filters: [FILTER] })).find(isScreen)
+    return chosen ? Keyboard.open(chosen) : null
+  }
+
+  private static async open(device: HIDDevice): Promise<Keyboard> {
+    if (!device.opened) {
+      try {
+        await device.open()
+      } catch {
+        throw new Error(
+          "The keyboard's screen is in use. Close the YUNZII web configurator and stop the b75lcd panel or daemon, then try again."
+        )
+      }
+    }
+    return new Keyboard(device)
+  }
+
+  get name() {
+    return this.device.productName || "YUNZII B75 PRO MAX"
+  }
+
+  async close() {
+    this.device.removeEventListener("inputreport", this.onReport)
+    if (this.device.opened) await this.device.close()
+  }
+
+  private onReport = (e: Event) => {
+    const { data } = e as HIDInputReportEvent
+    this.replies.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
+    this.wake?.()
+  }
+
+  /** The single write path: every byte sent to the keyboard goes through here. */
+  private async write(frame: Uint8Array) {
+    checkOp(frame[0])
+    if (frame.length > REPORT_LEN) throw new Error("frame longer than one HID report")
+    const report = new Uint8Array(REPORT_LEN)
+    report.set(frame)
+    await this.device.sendReport(0, report)
+  }
+
+  private async echo(frame: Uint8Array): Promise<Uint8Array | null> {
+    const deadline = performance.now() + ACK_TIMEOUT_MS
+    for (;;) {
+      while (this.replies.length) {
+        const r = this.replies.shift()!
+        if (r[0] === frame[0] && r[1] === frame[1] && r[2] === frame[2]) return r
+      }
+      const left = deadline - performance.now()
+      if (left <= 0) return null
+      await new Promise<void>((resolve) => {
+        const t = setTimeout(resolve, left)
+        this.wake = () => {
+          clearTimeout(t)
+          resolve()
+        }
+      })
+      this.wake = null
+    }
+  }
+
+  private async xfer(step: Step) {
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      this.replies = []
+      await this.write(step.frame)
+      const reply = await this.echo(step.frame)
+      if (reply) {
+        if (reply[6] !== ACK_BUSY) return
+        await sleep(250)
+      }
+      this.resends++
+    }
+    throw new Error(`The keyboard did not answer '${step.label}' after ${MAX_ATTEMPTS} tries. Unplug it, plug it back in and reconnect.`)
+  }
+
+  /** Send a sequence, one report at a time, with its pauses. Runs after any sequence already going. */
+  run(steps: Step[], onProgress?: (done: number, total: number) => void): Promise<void> {
+    const job = this.busy.then(async () => {
+      for (let i = 0; i < steps.length; i++) {
+        await this.xfer(steps[i])
+        if (steps[i].settle) await sleep(steps[i].settle * 1000)
+        if (onProgress && (i % 40 === 0 || i === steps.length - 1)) onProgress(i + 1, steps.length)
+      }
+    })
+    this.busy = job.catch(() => undefined)
+    return job
+  }
+}

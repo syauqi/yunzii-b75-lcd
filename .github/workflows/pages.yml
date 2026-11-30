@@ -27,6 +27,9 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
         working-directory: site
+      - name: Check the browser protocol against the Python one
+        run: node scripts/protocol.test.ts
+        working-directory: site
       - run: npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@v3

@@ -5,6 +5,16 @@ import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal
 import { faqs, site } from "@/data/site"
 import { withBase } from "@/lib/base"
 
+interface Props {
+  /** Page title and description; the home page's when left out. */
+  title?: string
+  description?: string
+  /** Path under the site, for the canonical link: "" is the home page. */
+  path?: string
+}
+const { title = site.title, description = site.description, path = "" } = Astro.props
+const home = path === ""
+const url = new URL(path, site.url).href
 const ogImage = new URL("og.png", site.url).href
 
 const sourceCode = {
@@ -38,14 +48,14 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{site.title}</title>
-    <meta name="description" content={site.description} />
-    <link rel="canonical" href={site.url} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
-    <meta property="og:title" content={site.title} />
-    <meta property="og:description" content={site.description} />
-    <meta property="og:url" content={site.url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -55,8 +65,8 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
     />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={site.title} />
-    <meta name="twitter:description" content={site.description} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
     <link rel="sitemap" href={withBase("sitemap-index.xml")} />
@@ -64,8 +74,8 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
     <meta name="color-scheme" content="light" />
     <link rel="preload" as="font" type="font/woff2" href={geistLatin} crossorigin />
     <script is:inline>document.documentElement.classList.add("js")</script>
-    <script type="application/ld+json" is:inline set:html={jsonLd(sourceCode)} />
-    <script type="application/ld+json" is:inline set:html={jsonLd(faqPage)} />
+    {home && <script type="application/ld+json" is:inline set:html={jsonLd(sourceCode)} />}
+    {home && <script type="application/ld+json" is:inline set:html={jsonLd(faqPage)} />}
   </head>
   <body>
     <slot />
