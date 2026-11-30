@@ -79,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=7575)
     p.add_argument("--open", action="store_true", help="open it in the browser")
     p.add_argument("--no-daemon", action="store_true", help="do not start the daemon")
+    p.add_argument("--demo", action="store_true", help="sample data only, nothing can be changed (for screenshots)")
     p = sub.add_parser("daemon", help="keep the screen updated (settings in config.json)")
     p.add_argument("--theme", help="theme letter A-I (default: config.json)")
     p.add_argument("--tick", type=float, default=0.25, help="seconds between checks")
@@ -182,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "panel":
         from . import panel
 
-        panel.serve(args.port, open_browser=args.open, with_daemon=not args.no_daemon)
+        panel.serve(args.port, open_browser=args.open, with_daemon=not args.no_daemon, demo=args.demo)
     return 0
 
 

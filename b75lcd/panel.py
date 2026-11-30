@@ -75,6 +75,55 @@ SAMPLES = {
 }
 
 
+# --- demo mode -------------------------------------------------------------
+# `panel --demo` shows sample cards (with the free photos in docs/photos) and a made-up
+# status, reads config.example.json, and refuses every change. It is for screenshots of
+# the panel that contain nothing from your own setup.
+
+DEMO = False
+PHOTOS = ROOT / "docs" / "photos"
+
+
+def _demo_setup() -> None:
+    global DEMO
+    DEMO = True
+    themes.set_backgrounds({k: str(PHOTOS / f"{k}.jpg") for k in ("weather", "football", "prayer", "daily")})
+    for card, photo in (("media", "music"), ("game", "game")):
+        try:
+            SAMPLES[card].image = Image.open(PHOTOS / f"{photo}.jpg").convert("RGB")
+        except OSError:
+            pass
+
+
+def _demo_status() -> dict:
+    cfg = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8"))
+    slots = ["weather", "crypto", "prayer", "football", "daily", "media"]
+    log = [
+        "[2026-11-30 09:00:00] daemon start: WRITING to keyboard, theme A, gap 3s, cap 200/day (36 used)",
+        "[2026-11-30 09:00:01] clock synced",
+        "[2026-11-30 09:00:03] uploaded weather card in 1.6s (37/200 today, 1 slots in use)",
+        "[2026-11-30 09:12:40] panel show: media",
+        "[2026-11-30 09:12:41] hotkey next: weather",
+    ]
+    return {
+        "running": True, "theme": "A", "themes": [{"key": k, "name": n} for k, n, _ in THEMES],
+        "rotation": cfg["rotation"], "rotate_seconds": cfg.get("rotate_seconds", 30),
+        "refresh_minutes": cfg.get("refresh_minutes", 60), "uploads": {"today": 37, "cap": 200},
+        "deck": {"slots": slots, "showing": "media"}, "whatsapp_sender": "Widya",
+        "cards": [{"id": cid, "name": name, "group": group, "in_rotation": cid in cfg["rotation"], "background": None}
+                  for cid, (name, group) in CARDS.items()],
+        "log": log,
+        "now": {"current": "media", "page": "picture", "pinned": None, "picked": None, "picked_for": 0,
+                "available": ["media", "weather", "crypto", "prayer", "football", "daily", "whatsapp", "game"]},
+        "theme_overrides": {},
+        "settings": {"location": cfg["location"], "crypto": cfg["crypto"], "football": cfg.get("football") or
+                     {"league": "eng.1", "team_id": 360, "name": "Manchester United"},
+                     "whatsapp": {"sender": "Widya", "minutes": 5, "show_message": True},
+                     "push": cfg["push"], "refresh_minutes": cfg.get("refresh_minutes", 60)},
+        "gif": {"state": "idle", "done": 0, "total": 0, "message": ""},
+    }
+
+
 # --- daemon control -------------------------------------------------------
 
 def _python_alive(pid: int) -> bool:
@@ -236,6 +285,8 @@ def _log_tail(n=60) -> list[str]:
 
 
 def status() -> dict:
+    if DEMO:
+        return _demo_status()
     cfg = read_config()
     backgrounds = cfg.get("backgrounds") or {}
     rotation = list(cfg.get("rotation", []))
@@ -278,6 +329,8 @@ _spec_lock = threading.Lock()
 
 def live_spec(card: str) -> tuple[Spec, bool]:
     """The card's current content, or a sample when it has none. Returns (spec, is_sample)."""
+    if DEMO:
+        return SAMPLES.get(card, SAMPLES["media"]), True
     fn, ttl = providers.PROVIDERS.get(card, (None, 0))
     spec = None
     if fn:
@@ -539,6 +592,13 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        try:
+            self._get()
+        except Exception as e:
+            daemon.log(f"panel: GET {self.path.split('?')[0]} failed: {type(e).__name__}: {e}")
+            self._error(500, f"{type(e).__name__}: {e}")
+
+    def _get(self):
         url = urlparse(self.path)
         if url.path.startswith("/api/"):
             if not self._api_ok():
@@ -552,7 +612,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, GIF_PREVIEW.read_bytes(), "image/gif")
             if url.path == "/api/preview":
                 card = (q.get("card") or ["media"])[0]
-                cfg = read_config()
+                cfg = {"theme": "A"} if DEMO else read_config()
                 default = _theme_overrides(cfg).get(KIND.get(card, card), _theme_key(cfg))
                 theme = (q.get("theme") or [default])[0].upper()
                 if card not in CARDS or theme not in {k for k, _, _ in THEMES}:
@@ -570,6 +630,15 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if not self._api_ok():
             return
+        if DEMO:
+            return self._error(403, "this is the demo panel: nothing can be changed")
+        try:
+            self._post(url)
+        except Exception as e:  # a bug must not drop the connection without an answer
+            daemon.log(f"panel: {url.path} failed: {type(e).__name__}: {e}")
+            self._error(500, f"{type(e).__name__}: {e}")
+
+    def _post(self, url):
         q = parse_qs(url.query)
         try:
             if url.path == "/api/background":
@@ -652,6 +721,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if not self._api_ok():
             return
+        if DEMO:
+            return self._error(403, "this is the demo panel: nothing can be changed")
         if url.path == "/api/background":
             card = (parse_qs(url.query).get("card") or [""])[0]
             if card not in CARDS:
@@ -677,7 +748,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, body, ctype, {"Content-Security-Policy": csp, "X-Frame-Options": "DENY"})
 
 
-def serve(port: int = PORT, open_browser: bool = False, with_daemon: bool = True) -> None:
+def serve(port: int = PORT, open_browser: bool = False, with_daemon: bool = True, demo: bool = False) -> None:
+    if demo:
+        _demo_setup()
+        with_daemon = False
     try:
         server = ThreadingHTTPServer((HOST, port), Handler)
     except OSError:
@@ -686,7 +760,7 @@ def serve(port: int = PORT, open_browser: bool = False, with_daemon: bool = True
             webbrowser.open(f"http://{HOST}:{port}/")
         raise SystemExit(f"the panel is already running on http://{HOST}:{port}/")
     server.daemon_threads = True
-    daemon._log_to_file = True
+    daemon._log_to_file = not demo
     if with_daemon:
         start_daemon()
     url = f"http://{HOST}:{port}/"

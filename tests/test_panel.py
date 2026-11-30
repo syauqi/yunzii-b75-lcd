@@ -79,6 +79,17 @@ class PanelAPI(unittest.TestCase):
         self.assertEqual(cfg["rotation"], ["crypto", "weather"])
         self.assertEqual(cfg["rotate_seconds"], 10)  # clamped
 
+    def test_demo_panel_changes_nothing(self):
+        panel.DEMO = True
+        try:
+            status, _ = self.request("POST", "/api/config", {"theme": "B"})
+            self.assertEqual(status, 403)
+            status, body = self.request("GET", "/api/status")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["whatsapp_sender"], "Widya")  # sample data, not yours
+        finally:
+            panel.DEMO = False
+
     def test_static_files_stay_inside_the_web_folder(self):
         con = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         con.putrequest("GET", "/../../config.example.json", skip_host=True)
