@@ -191,8 +191,7 @@ export function GifCard({ job }: { job: GifJob }) {
             <AlertDialogTitle>Send {frames} frames to the GIF page?</AlertDialogTitle>
             <AlertDialogDescription>
               This replaces the GIF stored on the keyboard and writes about {info?.flash_kb.toLocaleString()} KB to its flash,
-              which takes about {info?.seconds} s. The daemon pauses while it sends. GIF upload follows the protocol confirmed
-              on the YUNZII AL80; if the screen shows bars or noise afterwards, the B75 needs slower pacing.
+              which takes about {info?.seconds} s. The daemon pauses while it sends.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
