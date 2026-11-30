@@ -59,9 +59,37 @@ class Safety(unittest.TestCase):
                 p.frame(op)
 
     def test_gif_commands_refused(self):
+        # Outside tx_gif() the GIF upload commands are still refused.
         for cmd in (0x11, 0x12, 0x13):
             with self.assertRaises(p.ForbiddenCommand):
                 p.inner(cmd, 0)
+
+    def test_gif_flag_opens_only_the_gif_commands(self):
+        with self.assertRaises(p.ForbiddenCommand):
+            p.inner(0x20, 0, gif=True)  # factory reset stays refused
+
+    def test_gif_targets_the_gif_page_only(self):
+        steps = p.tx_gif([bytes(p.FRAME_BYTES)] * 2, 12)
+        inner = [s.frame[7:16] for s in steps if s.frame[7:9] == b"\xA5\x5A" and s.frame[9] in (0x10, 0x12, 0x13)]
+        modes = {f[7] for f in inner if f[2] in (0x12, 0x13)} | {f[8] for f in inner if f[2] == 0x10}
+        self.assertEqual(modes, {p.GIF_PAGE})  # never 0, the boot animation
+
+    def test_gif_shape_and_pacing(self):
+        n = 17
+        steps = p.tx_gif([bytes(p.FRAME_BYTES)] * n, 12)
+        per_frame = 1 + 1 + 30 * 19  # header, length, 30 banks of 18 x 56 + 1 x 16 bytes
+        self.assertEqual(len(steps), 2 + n * per_frame + 3)
+        headers = [s for s in steps if s.label.endswith("header")]
+        self.assertEqual([h.settle for h in headers].count(3.0), 2)  # frames 1 and 17
+        self.assertTrue(all(s.frame[0] in p.ALLOWED_OPS for s in steps))
+
+    def test_gif_limits(self):
+        with self.assertRaises(ValueError):
+            p.tx_gif([], 12)
+        with self.assertRaises(ValueError):
+            p.tx_gif([bytes(p.FRAME_BYTES)] * (p.GIF_MAX_FRAMES + 1), 12)
+        with self.assertRaises(ValueError):
+            p.tx_gif([bytes(10)], 12)
 
     def test_write_path_refuses_bootloader_even_when_armed(self):
         dev = Device(armed=True)

@@ -71,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--level", choices=["warn", "error"], default="warn")
     p.add_argument("--clear", action="store_true", help="remove all queued alerts")
     sub.add_parser("stop", help="stop the daemon that was started at login")
+    p = sub.add_parser("gif", help="upload an animation to the keyboard's GIF page (flash write)")
+    p.add_argument("file")
+    p.add_argument("--frames", type=int, default=40, help="most frames to send (default 40, at most 160)")
+    p.add_argument("--fps", type=int, help="playback speed (default: from the file)")
     p = sub.add_parser("panel", help="open the control panel on http://127.0.0.1:7575 (starts the daemon)")
     p.add_argument("--port", type=int, default=7575)
     p.add_argument("--open", action="store_true", help="open it in the browser")
@@ -153,6 +157,28 @@ def main(argv: list[str] | None = None) -> int:
         from . import daemon
 
         print(daemon.stop_running())
+    elif args.cmd == "gif":
+        from . import cards, panel
+        from .device import Device
+        from .protocol import GIF_MAX_FRAMES, tx_gif, tx_page
+
+        frames, fps, total = cards.gif_frames(args.file, max(1, min(GIF_MAX_FRAMES, args.frames)))
+        fps = args.fps or fps
+        est = panel._gif_estimate(len(frames))
+        print(f"{len(frames)} of {total} frames at {fps} fps: about {est['seconds']} s and {est['flash_kb']} KB of flash writes")
+        if not args.write:
+            print("dry run: add --write to send it")
+            return 0
+        if panel.daemon_running():
+            print("the daemon is running: stop it first (python -m b75lcd stop), or upload from the panel")
+            return 1
+        steps = tx_gif([cards.to_rgb565(f) for f in frames], fps)
+        with Device(armed=True) as dev:
+            for i in range(0, len(steps), 120):
+                dev.run(steps[i : i + 120])
+                print(f"  {min(len(steps), i + 120)}/{len(steps)} reports", end="\r", flush=True)
+            dev.run(tx_page("gif"))
+        print("\nsent to the GIF page")
     elif args.cmd == "panel":
         from . import panel
 

@@ -32,11 +32,19 @@ PK_TIME, PK_DATE = 0x09, 0x0A
 PK_GO_HOME, PK_ADD_PIC, PK_TOGGLE_PIC, PK_DEL_PIC, PK_GO_GIF = 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
 PK_GUI_EVENT = 0x10
 
-# Display-module commands this project may send. GIF upload (0x11-0x13) is left
-# out on purpose: it is the heaviest flash writer and nothing here needs it.
+# Display-module commands this project may send in general.
 ALLOWED_PK = frozenset(
     {PK_TIME, PK_DATE, PK_GO_HOME, PK_ADD_PIC, PK_TOGGLE_PIC, PK_DEL_PIC, PK_GO_GIF, PK_GUI_EVENT}
 )
+
+# GIF upload commands. They are the heaviest flash writers, so inner() accepts them only
+# when tx_gif() asks for them, and tx_gif() only ever targets the GIF page, never the
+# boot animation. The 0xB0-0xB7 deny-list above is unaffected.
+PK_GIF_LENGTH, PK_GIF_COUNT, PK_GIF_RATE = 0x11, 0x12, 0x13
+GIF_PK = frozenset({PK_GIF_LENGTH, PK_GIF_COUNT, PK_GIF_RATE})
+GIF_PAGE = 1  # mode byte: 0 = boot animation, 1 = GIF page, 2 = AL80 main page. Only 1 is built.
+GIF_MAX_FRAMES = 160
+GIF_BANK = 1024
 
 PAGES = {"home": PK_GO_HOME, "picture": PK_TOGGLE_PIC, "gif": PK_GO_GIF}
 
@@ -61,9 +69,9 @@ def crc16_modbus(data: bytes) -> int:
     return n
 
 
-def inner(cmd: int, length: int, payload: bytes = b"") -> bytes:
-    """A5 5A <cmd> <len BE> <crc BE> [inline payload]."""
-    if cmd not in ALLOWED_PK:
+def inner(cmd: int, length: int, payload: bytes = b"", *, gif: bool = False) -> bytes:
+    """A5 5A <cmd> <len BE> <crc BE> [inline payload]. gif=True is for tx_gif() only."""
+    if cmd not in ALLOWED_PK and not (gif and cmd in GIF_PK):
         raise ForbiddenCommand(f"display command 0x{cmd:02X} is not on the allow-list")
     hdr = bytes([cmd, (length >> 8) & 0xFF, length & 0xFF])
     crc = crc16_modbus(hdr)
@@ -146,5 +154,37 @@ def tx_picture(pixels: bytes, replace: bool = True) -> list[Step]:
     steps += _message(OP_INFO, inner(PK_GUI_EVENT, 1, b"\x01"), "picture announce", settle=0.3)
     steps += _message(OP_DATA, inner(PK_ADD_PIC, len(pixels)), "picture length", settle=0.03)
     steps += _message(OP_DATA, pixels, "pixels")
+    steps += _finish()
+    return steps
+
+
+def tx_gif(frames: list[bytes], fps: int) -> list[Step]:
+    """Upload an animation to the keyboard's GIF page (a large flash write: 30,720 bytes a frame).
+
+    Follows the AL80 notes and yunlcd: announce and set up, then for each frame a header
+    [2, mode, index], the frame length, and the pixels in 1,024-byte banks whose offsets
+    restart at 0. The device needs time to commit each bank: 30 ms after each, and 3 s after
+    the header of frame 0 and of every 16th frame. Sent faster, the GIF shows as garbage bars.
+    """
+    if not 1 <= len(frames) <= GIF_MAX_FRAMES:
+        raise ValueError(f"need 1 to {GIF_MAX_FRAMES} frames, got {len(frames)}")
+    if not 1 <= fps <= 60:
+        raise ValueError(f"fps must be 1 to 60, got {fps}")
+    mode = GIF_PAGE
+    steps: list[Step] = []
+    steps += _message(OP_INFO, inner(PK_GIF_COUNT, 2, bytes([mode, 0]), gif=True), "gif announce")
+    steps += _message(OP_DATA, inner(PK_GIF_RATE, 2, bytes([mode, 0]), gif=True), "gif setup", settle=0.03)
+    for i, pixels in enumerate(frames):
+        if len(pixels) != FRAME_BYTES:
+            raise ValueError(f"frame {i} has {len(pixels)} bytes, need {FRAME_BYTES}")
+        steps += _message(OP_DATA, inner(PK_GUI_EVENT, 3, bytes([2, mode, i])), f"gif frame {i + 1} header",
+                          settle=3.0 if i % 16 == 0 else 0.03)
+        steps += _message(OP_DATA, inner(PK_GIF_LENGTH, len(pixels), gif=True), f"gif frame {i + 1} length")
+        for bank in range(0, len(pixels), GIF_BANK):
+            steps += _message(OP_DATA, pixels[bank : bank + GIF_BANK], f"gif frame {i + 1} bank {bank // GIF_BANK}",
+                              settle=0.03)
+    steps += _message(OP_DATA, inner(PK_GIF_COUNT, 2, bytes([mode, len(frames)]), gif=True), "gif frame count",
+                      settle=0.03)
+    steps += _message(OP_DATA, inner(PK_GIF_RATE, 2, bytes([mode, fps]), gif=True), "gif fps", settle=0.03)
     steps += _finish()
     return steps

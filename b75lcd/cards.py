@@ -42,3 +42,29 @@ def to_rgb565(img: Image.Image) -> bytes:
 
 def digest(pixels: bytes) -> str:
     return hashlib.sha1(pixels).hexdigest()
+
+
+def gif_frames(source, max_frames: int = 40) -> tuple[list[Image.Image], int, int]:
+    """An animation fitted to the screen: (frames, fps, frames in the source).
+
+    Frames are composited the way a browser draws a GIF, then letterboxed to 160x96. Longer
+    animations are thinned evenly to max_frames, keeping the same total length, so the fps
+    goes down instead of the animation speeding up.
+    """
+    from PIL import ImageSequence
+
+    im = Image.open(source)
+    canvas = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    frames, durations = [], []
+    for frame in ImageSequence.Iterator(im):
+        canvas.alpha_composite(frame.convert("RGBA"))
+        frames.append(fit(canvas.convert("RGB")))
+        durations.append(frame.info.get("duration") or 100)
+    total = len(frames)
+    keep = max(1, min(max_frames, total))
+    if keep < total:
+        picks = [round(i * (total - 1) / max(1, keep - 1)) for i in range(keep)]
+        frames = [frames[i] for i in picks]
+    length_ms = max(1, sum(durations))
+    fps = max(1, min(60, round(keep * 1000 / length_ms)))
+    return frames, fps, total

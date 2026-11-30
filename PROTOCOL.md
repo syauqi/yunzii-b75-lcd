@@ -94,7 +94,7 @@ firmware disassembly; second-hand for the B75).
 | `0x0E` | PK_DEL_PIC | none. Deletes the current picture | Yes (guess) |
 | `0x0F` | PK_GO_GIF | none | No |
 | `0x10` | PK_GUI_EVENT | inline `01` = still picture follows | No |
-| `0x11`-`0x13` | GIF upload | not used by this project | Yes |
+| `0x11`-`0x13` | GIF upload | used only for the GIF page, see GIF page below | Yes |
 
 ## 4. Sequences
 
@@ -134,6 +134,31 @@ Delete-then-upload (PK_DEL_PIC first) ran once from the daemon on 2026-11-29:
 all frames echoed `0x55`, 1.4 s total, no resends. So the keyboard accepts it,
 but whether the old picture was really removed from the slot list has not been
 checked by eye (cycle with Fn+9 and count the pictures).
+
+### GIF page
+
+**Confirmed on device** (2026-11-30): an 8-frame animation sent with `tx_gif()` played
+correctly on the GIF page (right way up, right colours). 4,581 reports, every echo `0x55`,
+about 19 s. The sequence follows the AL80 notes and yunlcd, and the bytes match yunlcd's
+`upload_animation` exactly:
+
+```
+0x40  A5 5A 12 00 02 crc  01 00          announce, mode 1 = GIF page
+0x41  A5 5A 13 00 02 crc  01 00          setup                      wait 30 ms
+per frame i:
+0x41  A5 5A 10 00 03 crc  02 01 i        frame header               wait 3 s if i % 16 == 0, else 30 ms
+0x41  A5 5A 11 78 00 crc                 frame length 30,720
+0x41  pixels in 1,024-byte banks (18 x 56 + 1 x 16 bytes, offsets restart at 0 each bank)
+                                         wait 30 ms after each bank
+0x41  A5 5A 12 00 02 crc  01 <count>     frame count               wait 30 ms
+0x41  A5 5A 13 00 02 crc  01 <fps>       frames per second         wait 30 ms
+0x42
+```
+
+Frames are 160 x 96 RGB565 big-endian, the same layout as still pictures. The mode byte
+`0` would write the boot animation; this project never builds it (`GIF_PAGE` is fixed to 1).
+The display module needs the pauses: the AL80 notes report garbage bars without them.
+Each frame is a 30 KB flash write, so the panel shows the size before it sends.
 
 ### Picture slots
 
