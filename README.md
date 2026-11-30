@@ -152,7 +152,7 @@ If your keyboard connects and works, [open an issue](https://github.com/syauqi/y
 
 It builds its reports with [`site/src/lib/b75/protocol.ts`](site/src/lib/b75/protocol.ts), a port of `protocol.py` with the same opcode allow-list and bootloader block. CI checks it byte for byte against the Python code before every deploy (`node scripts/protocol.test.ts` in `site/`).
 
-Close the YUNZII web configurator and run `python -m b75lcd stop` before you connect, so only one program writes to the screen. Live cards still need the Python tool.
+Close the YUNZII web configurator and run `python -m b75lcd stop` before you connect, so only one program writes to the screen. Afterwards, start b75lcd again and press **Resync** in its control panel: pictures sent from the studio are stored on the keyboard without b75lcd knowing, and the resync puts its record back in step. Live cards still need the Python tool.
 
 ## Hotkeys
 

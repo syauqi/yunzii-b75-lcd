@@ -52,6 +52,11 @@ const questions = [
       "Another program has the screen open. Close the YUNZII web configurator, run b75lcd stop if the tool runs, and use a USB cable: the screen channel does not exist over 2.4G or Bluetooth.",
   },
   {
+    question: "I also run b75lcd. Anything to do afterwards?",
+    answer:
+      "Yes. Pictures sent from here are stored on the keyboard without b75lcd knowing, so its record of which card sits where goes wrong and it can show or delete the wrong one. Start b75lcd again and press Resync in its control panel.",
+  },
+  {
     question: "What does it send?",
     answer:
       "The display commands YUNZII's own app uses, built by a port of the Python tool's code that is checked byte for byte against it. Only opcodes 0x40, 0x41 and 0x42 can be sent, and 0xB0 to 0xB7 are refused before the write.",
