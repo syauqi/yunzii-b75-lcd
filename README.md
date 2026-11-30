@@ -11,7 +11,7 @@ It is a Python program for Windows. It talks to the keyboard over the USB cable 
 
 ![The keyboard's top-right corner with its screen showing a now playing card, above the hotkeys and the seven cards stored on the keyboard](docs/readme/hero.png)
 
-[Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Install](#install) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
+[Website](https://syauqi.github.io/yunzii-b75-lcd/) · [Install](#install) · [Control panel](#control-panel) · [How it works](#how-it-works) · [Protocol notes](PROTOCOL.md)
 
 This is an unofficial project. It is not affiliated with or endorsed by YUNZII.
 
@@ -80,7 +80,7 @@ Render the cards to PNG files without sending anything, to see what you would ge
 .venv\Scripts\python -m b75lcd preview
 ```
 
-The first run creates `config.json` from `config.example.json`. Open it and set your city, coin and team.
+The first run creates `config.json` from `config.example.json`. Set your city, coin and team there, or in the control panel's Advanced section.
 
 ## Run it
 
@@ -112,6 +112,8 @@ To start it at login, put a shortcut in the Startup folder (`Win+R`, `shell:star
 ```powershell
 .venv\Scripts\python -m b75lcd panel --open
 ```
+
+![The control panel: the card on screen with buttons to step through, pin or switch pages, a grid of every card, the nine themes, and panels for alerts, the rotation, the GIF page, card pictures and the daemon log](docs/readme/panel.png)
 
 The panel is a page on http://127.0.0.1:7575 for everything you would otherwise do in a terminal or in `config.json`:
 

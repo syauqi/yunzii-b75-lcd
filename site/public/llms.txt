@@ -30,6 +30,10 @@ There are 9 interchangeable card themes, set in config.json: A Poster, B Split, 
 - Priority: pinned card, then alerts, WhatsApp and Claude Code, then the card picked by hotkey, then music or a running game, then rotation.
 - Global hotkeys: Ctrl+Alt+Right next card, Ctrl+Alt+Left previous card, Ctrl+Alt+Down pin, Ctrl+Alt+Up switch the keyboard between pictures, its GIF page and its clock.
 
+## Control panel
+
+`python -m b75lcd panel --open` serves a page on http://127.0.0.1:7575. It shows the card on screen and the cards stored on the keyboard, and lets you choose, pin or step through cards, switch the keyboard between cards, its GIF page and its clock, pick one of the nine themes with live previews, send an alert, upload an animation to the GIF page, put a picture behind a card, edit the rotation and the rest of config.json, and start or stop the daemon. It listens on 127.0.0.1 only, needs a per-session token for every API call, and refuses other origins and host names.
+
 ## Safety
 
 - Only three opcodes are ever sent, checked against an allow-list.
@@ -63,10 +67,10 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m b75lcd info
 .venv\Scripts\python -m b75lcd preview
-.venv\Scripts\python -m b75lcd --write daemon
+.venv\Scripts\python -m b75lcd panel --open
 ```
 
-`info` finds the keyboard and is read-only. `preview` renders the cards to PNG and sends nothing. `--write daemon` starts it.
+`info` finds the keyboard and is read-only. `preview` renders the cards to PNG and sends nothing. `panel --open` starts the daemon and opens the control panel.
 
 ## FAQ
 

@@ -6,12 +6,14 @@ import HowBento from "@/components/HowBento.astro"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
 import { faqs, requirements, site, themes } from "@/data/site"
+import { withBase } from "@/lib/base"
 
 const nav = [
   { href: "#cards", label: "Cards" },
   { href: "#themes", label: "Themes" },
   { href: "#how", label: "How it works" },
   { href: "#install", label: "Install" },
+  { href: "#panel", label: "Panel" },
   { href: "#safety", label: "Safety" },
   { href: "#questions", label: "Questions" },
 ]
@@ -194,9 +196,40 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
       </div>
     </section>
 
+    <!-- Control panel: the page on your PC that replaces the terminal. -->
+    <section class="wrap section" id="panel" aria-labelledby="panel-h">
+      <div class="split">
+        <div class="split__text">
+          <h2 id="panel-h">Control panel</h2>
+          <p class="split__lede">After the install you do not need the terminal. A page on your own PC shows what is on the keyboard and changes everything else.</p>
+          <ul class="rows">
+            <li><span>On screen</span><span>Choose, pin or step through cards</span></li>
+            <li><span>Themes</span><span>All nine, previewed on your card</span></li>
+            <li><span>GIF page</span><span>Send an animation</span></li>
+            <li><span>Settings</span><span>Rotation, alerts, pictures and more</span></li>
+            <li><span>Address</span><span class="mono">127.0.0.1:7575</span></li>
+          </ul>
+          <p class="split__lede">It starts at login if you want, answers only on your PC and refuses requests from other sites.</p>
+        </div>
+        <div class="frame hue-sky reveal">
+          <div class="panel">
+            <img
+              class="float shot"
+              src={withBase("panel.png")}
+              width="1400"
+              height="1360"
+              loading="lazy"
+              decoding="async"
+              alt="The control panel: the card on screen, buttons to step through, pin or switch pages, a grid of every card, and panels to send an alert and edit the rotation"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Safety: what it writes, beside what it has been tested on. -->
     <section class="wrap section" id="safety" aria-labelledby="safety-h">
-      <div class="split">
+      <div class="split split--flip">
         <div class="split__text">
           <h2 id="safety-h">Safety</h2>
           <p class="split__lede">

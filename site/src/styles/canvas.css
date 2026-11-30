@@ -525,6 +525,15 @@ kbd svg,
 
 .nowrap { white-space: nowrap; }
 
+/* A screenshot standing on the panel's foot, like the drawn cards. */
+.panel > img.shot {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: 0;
+}
+
 /* A whole frame washed in its hue, for a tile with no panel. */
 .tile--tint {
   background:

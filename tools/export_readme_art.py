@@ -8,11 +8,15 @@ components. Build and serve the site first, then run this:
     .venv\\Scripts\\python tools\\export_readme_art.py
 
 Writes docs/readme/hero.png, cards.png, how.png and the 1200x630 social preview
-to docs/og.png and site/public/og.png. Needs Chrome or Edge.
+to docs/og.png and site/public/og.png. It also starts the control panel in demo mode
+(sample data only) on port 7576 and captures it to docs/readme/panel.png and
+site/public/panel.png. Needs Chrome or Edge.
 """
 
 import os
 import shutil
+import socket
+import time
 import subprocess
 import sys
 import tempfile
@@ -42,12 +46,12 @@ def browser() -> str:
     sys.exit("Chrome or Edge not found. Set CHROME to its path.")
 
 
-def capture(shot: str, width: int, height: int, profile: str) -> Image.Image:
+def capture(shot: str, width: int, height: int, profile: str, url: str | None = None) -> Image.Image:
     out = Path(profile) / f"{shot}.png"
     subprocess.run(
         [browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}",
          f"--window-size={width},{height}", f"--force-device-scale-factor={SCALE}",
-         "--virtual-time-budget=4000", f"--screenshot={out}", f"{BASE}{shot}/"],
+         "--virtual-time-budget=6000", f"--screenshot={out}", url or f"{BASE}{shot}/"],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
     )
     return Image.open(out).convert("RGB")
@@ -70,8 +74,27 @@ def save(im: Image.Image, path: Path, width: int) -> None:
     print(f"{path.relative_to(ROOT)}  {im.width}x{im.height}  {path.stat().st_size // 1024} KB")
 
 
+def capture_panel(profile: str) -> Image.Image:
+    """The control panel with sample data, from a demo instance that can change nothing."""
+    port = 7576
+    proc = subprocess.Popen([sys.executable, "-m", "b75lcd", "panel", "--demo", "--port", str(port)], cwd=ROOT,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(60):
+            with socket.socket() as sock:
+                if sock.connect_ex(("127.0.0.1", port)) == 0:
+                    break
+            time.sleep(0.25)
+        return capture("panel", 1440, 2300, profile, f"http://127.0.0.1:{port}/")
+    finally:
+        proc.terminate()
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as profile:
+        panel = trim(capture_panel(profile), 40 * SCALE)
+        for path in (ROOT / "docs" / "readme" / "panel.png", ROOT / "site" / "public" / "panel.png"):
+            save(panel, path, README_WIDTH)
         for shot, height in (("hero", 900), ("cards", 1500), ("how", 1400)):
             save(trim(capture(shot, 1280, height, profile), 48 * SCALE), ROOT / "docs" / "readme" / f"{shot}.png", README_WIDTH)
         og = capture("og", 1200, 630, profile).resize((1200, 630), Image.Resampling.LANCZOS)

@@ -221,7 +221,7 @@ export const installSteps: Step[] = [
   { label: "Install the dependencies", command: ".venv\\Scripts\\python -m pip install -r requirements.txt" },
   { label: "Find the keyboard, read-only", command: ".venv\\Scripts\\python -m b75lcd info" },
   { label: "Render the cards to PNG, nothing sent", command: ".venv\\Scripts\\python -m b75lcd preview" },
-  { label: "Start it", command: ".venv\\Scripts\\python -m b75lcd --write daemon" },
+  { label: "Start it and open the control panel", command: ".venv\\Scripts\\python -m b75lcd panel --open" },
 ]
 
 export const limits = [
@@ -274,6 +274,12 @@ export const hotkeys = [
 export type Faq = { id: string; question: string; answer: string }
 
 export const faqs: Faq[] = [
+  {
+    id: "panel",
+    question: "Do I need the terminal after the install?",
+    answer:
+      "No. The control panel at http://127.0.0.1:7575 shows what is on the keyboard and lets you choose cards, switch themes, send alerts and GIFs, and change the settings. It can start when you log in.",
+  },
   {
     id: "wireless",
     question: "Does it work when the keyboard is wireless?",
