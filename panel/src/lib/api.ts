@@ -16,6 +16,10 @@ export type Now = {
   picked?: string | null
   picked_for?: number
   available?: string[]
+  /** Why the current card cannot be uploaded today, when it cannot. */
+  waiting?: string | null
+  /** The stored card the keyboard shows meanwhile. */
+  showing?: string | null
 }
 
 export type Settings = {

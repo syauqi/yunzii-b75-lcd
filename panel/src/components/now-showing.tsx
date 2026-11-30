@@ -49,6 +49,13 @@ export function NowShowing({ status, version }: { status: Status; version: numbe
     else if (now.pinned) note = `${name(now.pinned)} is pinned. Nothing replaces it until you unpin.`
     else if (now.picked) note = `You picked ${name(now.picked)}. It stays about ${Math.max(1, Math.round((now.picked_for ?? 0) / 60))} min, then the rotation comes back.`
     else if (current) note = `${name(current)}, chosen by priority.`
+    if (page === "picture" && current && now.waiting) {
+      const why = now.waiting.startsWith("daily cap")
+        ? `all ${status.uploads.cap} of today's uploads are used`
+        : `the last ${status.settings.push.reserve_for_alerts ?? 20} of today's ${status.uploads.cap} uploads are kept for alerts`
+      const meanwhile = now.showing && now.showing !== current ? ` The keyboard keeps showing ${name(now.showing)}.` : ""
+      note = `${name(current)} is not on the keyboard yet: ${why}, so it uploads after midnight.${meanwhile} You can raise the limit under Advanced, Uploads.`
+    }
   }
 
   return (

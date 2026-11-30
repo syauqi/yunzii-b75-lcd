@@ -1,5 +1,16 @@
-import { PlayIcon, RotateCwIcon, SquareIcon } from "lucide-react"
+import { useState } from "react"
+import { PlayIcon, RefreshCwIcon, RotateCwIcon, SquareIcon } from "lucide-react"
 import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -8,13 +19,18 @@ import { api, type Status } from "@/lib/api"
 export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: Status) => void }) {
   const { today, cap } = status.uploads
   const sending = status.gif.state === "running"
+  const [resync, setResync] = useState(false)
+  // Uploads the rotation may still use today, and how many cards it needs back.
+  const reserve = status.settings.push.reserve_for_alerts ?? 20
+  const left = Math.max(0, cap - reserve - today)
+  const needed = status.rotation.length
 
-  async function act(action: "start" | "stop" | "restart") {
-    const labels = { start: "Starting", stop: "Stopping", restart: "Restarting" }
+  async function act(action: "start" | "stop" | "restart", refresh = false) {
+    const labels = { start: "Starting", stop: "Stopping", restart: refresh ? "Resyncing" : "Restarting" }
     const id = toast.loading(`${labels[action]} the daemon`)
     try {
-      onStatus(await api.daemon(action))
-      toast.success(action === "stop" ? "Daemon stopped" : "Daemon running", { id })
+      onStatus(await api.daemon(action, refresh))
+      toast.success(action === "stop" ? "Daemon stopped" : refresh ? "Resynced. Cards upload as they come up." : "Daemon running", { id })
     } catch (e) {
       toast.error((e as Error).message, { id })
     }
@@ -48,6 +64,10 @@ export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: 
       <div className="ml-auto flex gap-2">
         {status.running ? (
           <>
+            <Button variant="outline" size="sm" disabled={sending} onClick={() => setResync(true)}>
+              <RefreshCwIcon data-icon="inline-start" />
+              Resync
+            </Button>
             <Button variant="outline" size="sm" disabled={sending} onClick={() => act("restart")}>
               <RotateCwIcon data-icon="inline-start" />
               Restart
@@ -64,6 +84,32 @@ export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: 
           </Button>
         )}
       </div>
+
+      <AlertDialog open={resync} onOpenChange={setResync}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resync the keyboard?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Use this when the screen shows a card it should not, for example after sending pictures with the studio or the YUNZII app. It
+              deletes every picture stored on the keyboard, then uploads the cards again as they come up, about one upload per card.
+              {left < needed
+                ? ` Only ${left} upload${left === 1 ? "" : "s"} for cards ${left === 1 ? "is" : "are"} left today, so some cards stay empty until midnight unless you raise the limit under Advanced, Uploads.`
+                : ` ${left} uploads are left today, enough for the ${needed} rotation cards.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setResync(false)
+                act("restart", true)
+              }}
+            >
+              Resync
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   )
 }

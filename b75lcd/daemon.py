@@ -242,12 +242,13 @@ class Selector:
 _now_last: str | None = None
 
 
-def _write_now(current, page, selector, have) -> None:
-    """What is on screen and what could be, for the control panel. Written only on change."""
+def _write_now(current, page, selector, have, waiting: str | None = None, showing: str | None = None) -> None:
+    """What is on screen and what could be, for the control panel. Written only on change.
+    waiting: why `current` cannot be uploaded today; showing: the stored card on screen meanwhile."""
     global _now_last
     left = max(0, int(selector.manual_until - time.monotonic())) if selector.manual else 0
     state = {"current": current, "page": page, "pinned": selector.pinned, "picked": selector.manual,
-             "picked_for": left // 30 * 30, "available": sorted(have)}
+             "picked_for": left // 30 * 30, "available": sorted(have), "waiting": waiting, "showing": showing}
     text = json.dumps(state)
     if text != _now_last:
         try:
@@ -328,6 +329,7 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
             dev.close()
 
     gone: dict[str, float] = {}
+    waiting: dict[str, str] = {}  # card -> why today's upload budget holds it back
     repush = False
     last_error = None
 
@@ -382,7 +384,7 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
                         selector.forced = True
                     log(f"hotkey page: keyboard on {page} page" + ("" if page == "picture" else ", pushes paused"))
             name = selector.choose(have, mono)
-            _write_now(name, page, selector, have)
+            _write_now(name, page, selector, have, waiting.get(name) if name else None, deck.showing())
             if name != current:
                 current = name
                 if verbose:
@@ -413,8 +415,12 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
             stale = slot is None or slot["digest"] != digest
             if stale and slot and name in budget.rotation and now - slot["at"] < budget.ambient_refresh:
                 stale = False  # rotation cards: show the stored version until the refresh period is up
+            if not (stale or repush):
+                waiting.pop(name, None)
             if stale or repush:
                 reason = budget.blocked(now, name)
+                if reason and not reason.startswith("gap"):
+                    waiting[name] = reason
                 if reason:
                     if verbose or not announced:
                         log(f"{name} card changed, waiting: {reason}")
@@ -423,6 +429,7 @@ def run(*, write: bool, theme: str | None, tick: float, verbose: bool) -> None:
                     started = time.monotonic()
                     deck.put(name, pixels, digest, now, send)
                     budget.record(now, digest, name)
+                    waiting.pop(name, None)
                     selector.forced = repush = False
                     slot = None
                     log(f"{'uploaded' if write else 'would upload'} {name} card in {time.monotonic() - started:.1f}s "
