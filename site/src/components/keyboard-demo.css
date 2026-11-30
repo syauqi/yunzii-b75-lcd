@@ -75,6 +75,9 @@
 .kb__key {
   position: absolute;
   height: 30cqw;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms var(--fx-ease-out), box-shadow 140ms ease;
   border-radius: 2.4cqw;
   background: linear-gradient(180deg, #ffffff 0%, #f0f1f4 50%, #dadde3 100%);
   box-shadow:
@@ -165,6 +168,11 @@
 /* The knob: a knurled silver ring round a brushed cap, with a mark. */
 .kb__knob {
   position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
   top: 3.5cqw;
   right: 3cqw;
   display: grid;
@@ -175,6 +183,9 @@
 
 .kb__knob-cap {
   position: relative;
+  display: block;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 320ms var(--fx-ease-out);
   width: 24cqw;
   height: 24cqw;
   border-radius: 50%;
@@ -286,4 +297,39 @@
 .dev__slot:active { transform: scale(0.96); }
 .dev__slot[data-on="true"] {
   box-shadow: 0 0 0 2px var(--fx-frame), 0 0 0 3.5px var(--fx-accent);
+}
+
+/* Pressing the drawing: a keycap travels down and its shadow tightens; the
+   knob turns one notch; the screen takes a click as "next card". Instant
+   feedback, short travel, no bounce. */
+.kb__key[data-down="true"] {
+  transform: translateY(0.5cqw);
+  box-shadow:
+    inset 0 0.16cqw 0 #fff,
+    inset 0 -0.4cqw 0.6cqw rgb(20 28 44 / 0.08),
+    0 0.1cqw 0 #c5cad2,
+    0 0.4cqw 0.8cqw rgb(20 28 44 / 0.12);
+  transition-duration: 70ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kb__key:hover::before { background: radial-gradient(120% 70% at 50% -10%, #fff, rgb(255 255 255 / 0) 70%), #fff; }
+  .kb__hit:hover { box-shadow: inset 0 0 0 0.3cqw rgb(255 255 255 / 0.22); }
+}
+.kb__hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  transition: box-shadow 150ms ease;
+}
+.kb__hit:active { box-shadow: inset 0 0 0 0.3cqw rgb(255 255 255 / 0.32); }
+.kb__knob:active .kb__knob-cap { scale: 0.97; }
+.kb__hit:focus-visible,
+.kb__knob:focus-visible { outline: 2px solid var(--fx-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .kb__key,
+  .kb__knob-cap { transition: none; }
 }

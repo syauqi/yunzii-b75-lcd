@@ -72,7 +72,22 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c")
     <script is:inline>
       (() => {
         const tiles = [...document.querySelectorAll(".reveal")]
-        const show = (el) => el.classList.add("is-in")
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        // A number counts up once when its tile arrives.
+        const count = (el) => {
+          const to = Number(el.dataset.count)
+          const t0 = performance.now()
+          const frame = (t) => {
+            const p = Math.min(1, (t - t0) / 900)
+            el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US")
+            if (p < 1) requestAnimationFrame(frame)
+          }
+          requestAnimationFrame(frame)
+        }
+        const show = (el) => {
+          el.classList.add("is-in")
+          if (!still) el.querySelectorAll("[data-count]").forEach(count)
+        }
         if (!("IntersectionObserver" in window)) return tiles.forEach(show)
         const io = new IntersectionObserver(
           (entries) => entries.forEach((e) => e.isIntersecting && (show(e.target), io.unobserve(e.target))),

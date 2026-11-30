@@ -711,7 +711,7 @@ kbd svg,
   gap: 12px;
   margin: 0;
 }
-.cost__head span {
+.cost__head > span {
   font-size: 14px;
   font-weight: 500;
 }
@@ -1089,4 +1089,79 @@ li[data-state="on"] .stack__state {
   border-top: 1px solid var(--fx-line);
   font-size: 12.5px;
   color: var(--fx-ink-3);
+}
+
+/* ---------- How it works: motion ----------
+   The log runs (a new row slides in at the foot), the layers play out (the
+   ring moves, chips come and go), the sources arrive once. Transform and
+   opacity only, strong ease-out, nothing under reduced motion. */
+
+.log__view { overflow: hidden; }
+
+.log li.is-new {
+  animation: log-in 460ms var(--fx-ease-out) both, log-mark 1800ms ease-out both;
+}
+@keyframes log-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes log-mark {
+  from { background-color: color-mix(in oklab, var(--hue-sky) 12%, transparent); }
+  to { background-color: transparent; }
+}
+
+.meter i { transition: width 500ms var(--fx-ease-out); }
+
+.stack li {
+  transition: background-color 300ms ease, box-shadow 300ms ease;
+}
+.stack__state { transition: color 300ms ease; }
+.stack__chip {
+  transition:
+    opacity 260ms ease,
+    transform 320ms var(--fx-ease-out),
+    filter 260ms ease;
+}
+.stack__chip[data-in="false"] {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(2px);
+}
+
+.stack__cause {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 22px 6px;
+  font-size: 12.5px;
+  color: var(--fx-ink-3);
+}
+.stack__cause::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fx-accent);
+}
+.stack__cause span { animation: cause-in 380ms var(--fx-ease-out) both; }
+@keyframes cause-in {
+  from { opacity: 0; transform: translateY(3px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.js .reveal .src tbody tr {
+  transition: opacity 300ms ease, transform 420ms var(--fx-ease-out);
+  transition-delay: calc(250ms + var(--i, 0) * 60ms);
+}
+.js .reveal:not(.is-in) .src tbody tr { opacity: 0; transform: translateY(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .log li.is-new,
+  .stack__cause span { animation: none; }
+  .stack li,
+  .stack__chip,
+  .meter i { transition: none; }
+  .js .reveal:not(.is-in) .src tbody tr { opacity: 1; transform: none; }
 }

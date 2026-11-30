@@ -62,16 +62,23 @@ function Clock() {
   )
 }
 
-export default function KeyboardDemo() {
+type Props = {
+  /** The card on screen at first paint. */
+  start?: CardId
+}
+
+export default function KeyboardDemo({ start = "weather" }: Props) {
   const root = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(1)
+  const [index, setIndex] = useState(Math.max(0, DECK.indexOf(start)))
   const [mode, setMode] = useState<Mode>("rotation")
   const [page, setPage] = useState<Page>("pictures")
   const [interrupt, setInterrupt] = useState<CardId | null>(null)
   const [paused, setPaused] = useState(false)
+  const [down, setDown] = useState<number | null>(null)
+  const [turn, setTurn] = useState(0)
   const [inView, setInView] = useState(true)
   const [said, setSaid] = useState("")
-  const state = useRef({ index: 1, mode: "rotation" as Mode, page: "pictures" as Page })
+  const state = useRef({ index: Math.max(0, DECK.indexOf(start)), mode: "rotation" as Mode, page: "pictures" as Page })
   state.current = { index, mode, page }
   const nextInterrupt = useRef(0)
   const interruptTimer = useRef<number | undefined>(undefined)
@@ -193,20 +200,29 @@ export default function KeyboardDemo() {
         <span className="chip chip--sky">Demo</span>
       </div>
 
-      <div
-        className="kb"
-        role="img"
-        aria-label={`The keyboard's top-right corner. Its screen shows: ${page === "pictures" ? card.alt : title}.`}
-        style={{ "--glow": card.c3 } as CSSProperties}
-      >
+      <div className="kb" style={{ "--glow": card.c3 } as CSSProperties}>
         <div className="kb__case">
+          {/* Keycaps press under the pointer; they are part of the drawing. */}
           {KEYS.map((k, i) => (
-            <div key={i} className="kb__key" style={{ top: `${k.top}cqw`, right: `${k.right}cqw`, width: `${k.width}cqw` }}>
+            <div
+              key={i}
+              className="kb__key"
+              data-down={down === i}
+              style={{ top: `${k.top}cqw`, right: `${k.right}cqw`, width: `${k.width}cqw` }}
+              aria-hidden="true"
+              onPointerDown={() => setDown(i)}
+              onPointerUp={() => setDown(null)}
+              onPointerLeave={() => setDown((d) => (d === i ? null : d))}
+            >
               {k.label && <span>{k.label}</span>}
             </div>
           ))}
           <div className="kb__screen">
-            <div className="kb__glass">
+            <div
+              className="kb__glass"
+              role="img"
+              aria-label={`The keyboard's screen shows: ${page === "pictures" ? card.alt : title}.`}
+            >
               {page === "pictures" ? (
                 <LcdCard card={shown} described={false} />
               ) : page === "gif" ? (
@@ -218,10 +234,19 @@ export default function KeyboardDemo() {
                 <Clock />
               )}
             </div>
+            <button type="button" className="kb__hit" onClick={() => step(1)} aria-label="Show the next stored card" />
           </div>
-          <div className="kb__knob">
-            <div className="kb__knob-cap" />
-          </div>
+          <button
+            type="button"
+            className="kb__knob"
+            onClick={() => {
+              setTurn((t) => t + 30)
+              step(1)
+            }}
+            aria-label="Turn the knob: next stored card (demo)"
+          >
+            <span className="kb__knob-cap" style={{ "--turn": `${turn}deg` } as CSSProperties} />
+          </button>
         </div>
       </div>
 

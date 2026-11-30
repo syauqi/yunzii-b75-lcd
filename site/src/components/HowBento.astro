@@ -1,0 +1,116 @@
+---
+// The How it works bento: the running log, the cost of a switch, the
+// priority layers and the data sources. Used on the page and for the
+// README pictures (src/pages/art).
+import HowLog from "@/components/HowLog"
+import HowPriority from "@/components/HowPriority"
+import Tile from "@/components/Tile.astro"
+import { cardById, site, type CardId } from "@/data/site"
+
+interface Props {
+  /** Static render for the README pictures: no islands hydrate. */
+  still?: boolean
+}
+const { still = false } = Astro.props
+
+// Where each card's data comes from and how often the tool checks it
+// (the provider intervals in b75lcd/providers.py).
+const sources: { card: CardId; source: string; every: string }[] = [
+  { card: "music", source: "Windows media controls", every: "2 s" },
+  { card: "weather", source: "Open-Meteo", every: "15 min" },
+  { card: "crypto", source: "CoinGecko", every: "10 min" },
+  { card: "prayer", source: "Aladhan", every: "1 min" },
+  { card: "football", source: "ESPN", every: "1 min" },
+  { card: "whatsapp", source: "Windows notifications", every: "5 s" },
+  { card: "game", source: "Steam, through the registry", every: "10 s" },
+  { card: "claude", source: "Claude Code hooks", every: "2 s" },
+  { card: "alert", source: "The command line", every: "2 s" },
+  { card: "daily", source: "Your art folder", every: "5 min" },
+]
+---
+
+  <div class="bento__grid">
+    <Tile
+      id="deck"
+      title="Upload once, then flip"
+      copy="A card is uploaded when its content changes. After that, showing it again is a page toggle that sends no picture."
+      hue="sky"
+      span={7}
+      link={{ href: site.protocolDoc, label: "Protocol notes" }}
+    >
+      {still ? <HowLog /> : <HowLog client:visible />}
+    </Tile>
+
+    <Tile
+      id="protocol"
+      title="Cost of a switch"
+      copy="Every upload is a flash write, and the flash endurance is unknown. A toggle writes nothing."
+      hue="orange"
+      span={5}
+      delay={80}
+    >
+      <div class="float cost">
+        <div class="cost__row">
+          <p class="cost__head"><span>Upload a card</span><b class="mono"><span data-count="30720">30,720</span> B</b></p>
+          <span class="cost__bar cost__bar--up" aria-hidden="true"><i style="--v: 1"></i></span>
+          <ul class="cost__meta">
+            <li>about 1.5 s</li>
+            <li>549 data frames</li>
+            <li>1 flash write</li>
+          </ul>
+        </div>
+        <div class="cost__row">
+          <p class="cost__head"><span>Toggle to a stored card</span><b class="mono">0 B</b></p>
+          <span class="cost__bar cost__bar--toggle" aria-hidden="true"><i style="--v: 0.012"></i></span>
+          <ul class="cost__meta">
+            <li>no picture data</li>
+            <li>one short command</li>
+            <li>no flash write</li>
+          </ul>
+        </div>
+        <p class="cost__note">A picture is 160 × 96 pixels of RGB565, 2 bytes each.</p>
+      </div>
+    </Tile>
+
+    <Tile
+      id="priority"
+      title="Who gets the screen"
+      copy="The highest layer with a card wins; when it ends, the next comes back."
+      hue="pink"
+      span={5}
+    >
+      {still ? <HowPriority /> : <HowPriority client:visible />}
+    </Tile>
+
+    <Tile
+      id="sources"
+      title="Where the data comes from"
+      copy="Public APIs that need no account or key, and what Windows already knows."
+      hue="green"
+      span={7}
+      delay={80}
+    >
+      <div class="float">
+        <div class="win__bar">
+          <span class="win__name">Sources</span>
+          <span class="chip chip--green">No API keys</span>
+        </div>
+        <table class="src">
+          <thead>
+            <tr><th scope="col">Card</th><th scope="col">Source</th><th scope="col">Every</th></tr>
+          </thead>
+          <tbody>
+            {
+              sources.map((s, i) => (
+                <tr style={`--i: ${i}`}>
+                  <th scope="row"><i style={`background: rgb(${cardById[s.card].c3})`} aria-hidden="true"></i>{cardById[s.card].name}</th>
+                  <td>{s.source}</td>
+                  <td class="mono">{s.every}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </Tile>
+  </div>

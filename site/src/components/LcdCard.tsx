@@ -19,7 +19,7 @@ import "./lcd-card.css"
 // One keyboard card, drawn in HTML and CSS so it stays sharp at any size.
 // The outer box is a size container with the screen's 5:3 ratio; everything
 // inside is measured in cqw, so the same card works at 200px and at 900px.
-// data-theme picks one of the eight themes; A (Poster) is the device default.
+// data-theme picks one of the nine themes; A (Poster) is the device default.
 
 const icons: Record<CardId, LucideIcon> = {
   music: MusicIcon,

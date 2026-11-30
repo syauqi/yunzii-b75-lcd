@@ -1,11 +1,11 @@
 ---
 import Base from "@/layouts/Base.astro"
-import Tile from "@/components/Tile.astro"
 import CardsViewer from "@/components/CardsViewer"
 import InstallCommands from "@/components/InstallCommands"
+import HowBento from "@/components/HowBento.astro"
 import KeyboardDemo from "@/components/KeyboardDemo"
 import { LcdCard } from "@/components/LcdCard"
-import { cardById, faqs, requirements, site, themes, type CardId } from "@/data/site"
+import { faqs, requirements, site, themes } from "@/data/site"
 
 const nav = [
   { href: "#cards", label: "Cards" },
@@ -14,59 +14,6 @@ const nav = [
   { href: "#install", label: "Install" },
   { href: "#safety", label: "Safety" },
   { href: "#questions", label: "Questions" },
-]
-
-// Chip colour per card, from the card's own accent family.
-const chipHue: Record<CardId, string> = {
-  music: "green",
-  weather: "sky",
-  crypto: "orange",
-  prayer: "green",
-  football: "sky",
-  claude: "orange",
-  whatsapp: "green",
-  game: "violet",
-  alert: "pink",
-  daily: "yellow",
-}
-
-// How it works. The log lines use the daemon's own messages; the times and
-// counts are an example.
-const logLines: { t: string; kind: "upload" | "toggle" | "hotkey" | "clock"; msg: string; cost: string }[] = [
-  { t: "09:00:00", kind: "clock", msg: "clock synced", cost: "no picture" },
-  { t: "09:00:02", kind: "upload", msg: "uploaded weather card in 1.4s", cost: "1/200 today" },
-  { t: "09:00:32", kind: "toggle", msg: "switched to crypto", cost: "no upload" },
-  { t: "09:01:02", kind: "toggle", msg: "switched to prayer", cost: "no upload" },
-  { t: "09:01:14", kind: "upload", msg: "uploaded whatsapp card in 1.5s", cost: "2/200 today" },
-  { t: "09:01:20", kind: "hotkey", msg: "hotkey next: football", cost: "no upload" },
-]
-const logChip = { upload: "orange", toggle: "sky", hotkey: "violet", clock: "gray" } as const
-const logLabel = { upload: "Upload", toggle: "Toggle", hotkey: "Hotkey", clock: "Clock" } as const
-
-// The priority layers, with one moment frozen: a WhatsApp message is on
-// screen, music and the rotation wait under it.
-const layers: { name: string; cards: CardId[]; keys?: string; state: "empty" | "on" | "waiting" }[] = [
-  { name: "A pinned card", cards: [], keys: "Ctrl Alt ↓", state: "empty" },
-  { name: "Interrupts", cards: ["whatsapp"], state: "on" },
-  { name: "A card picked with a hotkey", cards: [], keys: "Ctrl Alt ← →", state: "empty" },
-  { name: "Music or a game", cards: ["music"], state: "waiting" },
-  { name: "Rotation, every 30 s", cards: ["weather", "crypto", "prayer"], state: "waiting" },
-]
-const layerState = { empty: "Empty", on: "On screen", waiting: "Waiting" }
-
-// Where each card's data comes from and how often the tool checks it
-// (the provider intervals in b75lcd/providers.py).
-const sources: { card: CardId; source: string; every: string }[] = [
-  { card: "music", source: "Windows media controls", every: "2 s" },
-  { card: "weather", source: "Open-Meteo", every: "15 min" },
-  { card: "crypto", source: "CoinGecko", every: "10 min" },
-  { card: "prayer", source: "Aladhan", every: "1 min" },
-  { card: "football", source: "ESPN", every: "1 min" },
-  { card: "whatsapp", source: "Windows notifications", every: "5 s" },
-  { card: "game", source: "Steam, through the registry", every: "10 s" },
-  { card: "claude", source: "Claude Code hooks", every: "2 s" },
-  { card: "alert", source: "The command line", every: "2 s" },
-  { card: "daily", source: "Your art folder", every: "5 min" },
 ]
 
 const guard = [
@@ -207,134 +154,7 @@ const arrow = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
         <h2 id="how-h">How it works</h2>
         <p>Cards live in the keyboard's picture slots. The tool uploads a card only when its content changes, and a priority list picks what shows.</p>
       </div>
-      <div class="bento__grid">
-        <Tile
-          id="deck"
-          title="Upload once, then flip"
-          copy="A card is uploaded when its content changes. After that, showing it again is a page toggle that sends no picture."
-          hue="sky"
-          span={7}
-          link={{ href: site.protocolDoc, label: "Protocol notes" }}
-        >
-          <div class="float logwin">
-            <div class="win__bar">
-              <span class="win__lights" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="win__name mono">b75lcd daemon --verbose</span>
-              <span class="chip chip--gray">Example</span>
-            </div>
-            <ol class="log" aria-label="An example of the daemon's log">
-              {
-                logLines.map((line, i) => (
-                  <li style={`--i: ${i}`}>
-                    <span class="log__t mono">{line.t}</span>
-                    <span class={`chip chip--${logChip[line.kind]} log__kind`}>{logLabel[line.kind]}</span>
-                    <span class="log__msg mono">{line.msg}</span>
-                    <span class:list={["log__cost", { "is-up": line.kind === "upload" }]}>{line.cost}</span>
-                  </li>
-                ))
-              }
-            </ol>
-            <div class="log__foot">
-              <span>Uploads today</span>
-              <span class="meter" aria-hidden="true"><i style="--v: 0.01"></i></span>
-              <span class="mono">2 / 200</span>
-            </div>
-          </div>
-        </Tile>
-
-        <Tile
-          id="protocol"
-          title="Cost of a switch"
-          copy="Every upload is a flash write, and the flash endurance is unknown. A toggle writes nothing."
-          hue="orange"
-          span={5}
-          delay={80}
-        >
-          <div class="float cost">
-            <div class="cost__row">
-              <p class="cost__head"><span>Upload a card</span><b class="mono">30,720 B</b></p>
-              <span class="cost__bar cost__bar--up" aria-hidden="true"><i style="--v: 1"></i></span>
-              <ul class="cost__meta">
-                <li>about 1.5 s</li>
-                <li>549 data frames</li>
-                <li>1 flash write</li>
-              </ul>
-            </div>
-            <div class="cost__row">
-              <p class="cost__head"><span>Toggle to a stored card</span><b class="mono">0 B</b></p>
-              <span class="cost__bar cost__bar--toggle" aria-hidden="true"><i style="--v: 0.012"></i></span>
-              <ul class="cost__meta">
-                <li>no picture data</li>
-                <li>one short command</li>
-                <li>no flash write</li>
-              </ul>
-            </div>
-            <p class="cost__note">A picture is 160 × 96 pixels of RGB565, 2 bytes each.</p>
-          </div>
-        </Tile>
-
-        <Tile
-          id="priority"
-          title="Who gets the screen"
-          copy="The highest layer with a card wins; when it ends, the next comes back."
-          hue="pink"
-          span={5}
-        >
-          <div class="float">
-            <ol class="stack">
-              {
-                layers.map((layer, i) => (
-                  <li data-state={layer.state}>
-                    <span class="stack__n">{i + 1}</span>
-                    <span class="stack__body">
-                      <span class="stack__name">{layer.name}</span>
-                      <span class="stack__chips">
-                        {layer.keys && <span class="chip chip--gray">{layer.keys}</span>}
-                        {layer.cards.map((card) => (
-                          <span class={`chip chip--${chipHue[card]}`}>{cardById[card].name}</span>
-                        ))}
-                      </span>
-                    </span>
-                    <span class="stack__state">{layerState[layer.state]}</span>
-                  </li>
-                ))
-              }
-            </ol>
-          </div>
-        </Tile>
-
-        <Tile
-          id="sources"
-          title="Where the data comes from"
-          copy="Public APIs that need no account or key, and what Windows already knows."
-          hue="green"
-          span={7}
-          delay={80}
-        >
-          <div class="float">
-            <div class="win__bar">
-              <span class="win__name">Sources</span>
-              <span class="chip chip--green">No API keys</span>
-            </div>
-            <table class="src">
-              <thead>
-                <tr><th scope="col">Card</th><th scope="col">Source</th><th scope="col">Every</th></tr>
-              </thead>
-              <tbody>
-                {
-                  sources.map((s) => (
-                    <tr>
-                      <th scope="row"><i style={`background: rgb(${cardById[s.card].c3})`} aria-hidden="true"></i>{cardById[s.card].name}</th>
-                      <td>{s.source}</td>
-                      <td class="mono">{s.every}</td>
-                    </tr>
-                  ))
-                }
-              </tbody>
-            </table>
-          </div>
-        </Tile>
-      </div>
+      <HowBento />
     </section>
 
     <!-- Install: two split rows, text beside a window. -->
