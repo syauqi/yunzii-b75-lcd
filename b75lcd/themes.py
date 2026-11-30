@@ -1,6 +1,6 @@
 """Card themes: turn a Spec (what to say) into a 160x96 picture (how it looks).
 
-Eight interchangeable looks, keyed A-H. Set "theme" in config.json to switch,
+Nine interchangeable looks, keyed A-I. Set "theme" in config.json to switch,
 either one letter for everything or a per-card map like {"default": "A", "claude": "E"}.
 """
 
@@ -499,8 +499,68 @@ def neon(s):
     return im
 
 
+def _mix(c, t, base=(255, 255, 255)):
+    """Colour c mixed into base by t (0 to 1)."""
+    return tuple(int(b + (v - b) * t) for v, b in zip(c, base))
+
+
+def _real_pic(s):
+    """The card's own picture or a configured file, never a generated backdrop."""
+    if s.image is not None:
+        return s.image.convert("RGB")
+    for key in (s.scene, s.kind):
+        if key and BACKGROUNDS.get(key):
+            try:
+                return _picture(BACKGROUNDS[key])
+            except OSError:
+                pass
+    return None
+
+
+def canvas(s):
+    """The project website's look: a pale panel in the card's colour, a white card standing on
+    the bottom edge, a tinted chip and dark type. A light theme for a desk in daylight."""
+    a = s.accent
+    ink, ink3 = (29, 32, 40), (104, 110, 124)
+    deep = tuple(int(v * 0.55) for v in a)  # the accent, dark enough to read on white
+    im = Image.new("RGB", (W, H), _mix(a, 0.10))
+    bloom = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(bloom).ellipse((86, -56, 214, 44), fill=120)
+    im = Image.composite(Image.new("RGB", (W, H), _mix(a, 0.32)), im, bloom.filter(ImageFilter.GaussianBlur(20)))
+    shadow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shadow).rounded_rectangle((7, 10, W - 8, H + 20), 9, fill=46)
+    im = Image.composite(Image.new("RGB", (W, H), (36, 44, 64)), im, shadow.filter(ImageFilter.GaussianBlur(4)))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((6, 7, W - 7, H + 12), 9, fill=(255, 255, 255), outline=_mix(ink, 0.09))
+
+    f = sans(8, "Bold")
+    iw = icon_width(s.icon, 8)
+    lw = int(d.textlength(s.label, font=f)) + iw + 12
+    d.rounded_rectangle((13, 14, 13 + lw, 26), 6, fill=_mix(a, 0.16), outline=_mix(a, 0.32))
+    icon(d, (18, 20), s.icon, 8, deep, "lm")
+    d.text((18 + iw + 3, 20), s.label, font=f, fill=deep, anchor="lm")
+
+    photo = _real_pic(s) or (pic(s) if s.kind == "daily" else None)
+    if photo is not None:
+        thumb = cover(photo, 34, 34)
+        im.paste(thumb, (W - 13 - 34, 13), rounded(thumb, 6))
+        d.rounded_rectangle((W - 13 - 34, 13, W - 14, 46), 6, outline=_mix(ink, 0.12))
+    elif s.data:
+        spark(d, (W - 13 - 42, 15, W - 13, 29), s.data, deep)
+
+    w = W - 26 if photo is None or not s.numeric else W - 26 - 40
+    sizes = (36, 32, 28, 24) if s.numeric else (20, 18, 16, 14)
+    text, f1 = fit_text(d, s.primary, lambda z: sans(z, "SemiBold"), w, sizes)
+    d.text((12, 70), text, font=f1, fill=ink, anchor="ls")
+    if s.secondary:
+        sec, f2 = fit_text(d, s.secondary, lambda z: sans(z, "SemiBold"), W - 26, (11, 10))
+        d.text((13, 86), sec, font=f2, fill=deep if s.numeric else ink3, anchor="ls")
+    return im
+
+
 THEMES = [("A", "Poster", poster), ("B", "Split", split), ("C", "Pixel", pixel), ("D", "Terminal", terminal),
-          ("E", "Big type", bigtype), ("F", "Glass", glass), ("G", "E-ink", eink), ("H", "Neon", neon)]
+          ("E", "Big type", bigtype), ("F", "Glass", glass), ("G", "E-ink", eink), ("H", "Neon", neon),
+          ("I", "Canvas", canvas)]
 
 
 BY_KEY = {key: fn for key, _, fn in THEMES}

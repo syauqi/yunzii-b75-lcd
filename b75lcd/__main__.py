@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("file")
     p.add_argument("--append", action="store_true", help="do not delete the current picture first")
     p = sub.add_parser("preview", help="render every live card to PNG files, no device access")
-    p.add_argument("--theme", help="theme letter A-H (default: config.json)")
+    p.add_argument("--theme", help="theme letter A-I (default: config.json)")
     p = sub.add_parser("alert", help="queue an alert card for the daemon")
     p.add_argument("text", nargs="?")
     p.add_argument("--ttl", type=float, default=300, help="seconds to show it (default 300)")
@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--clear", action="store_true", help="remove all queued alerts")
     sub.add_parser("stop", help="stop the daemon that was started at login")
     p = sub.add_parser("daemon", help="keep the screen updated (settings in config.json)")
-    p.add_argument("--theme", help="theme letter A-H (default: config.json)")
+    p.add_argument("--theme", help="theme letter A-I (default: config.json)")
     p.add_argument("--tick", type=float, default=0.25, help="seconds between checks")
 
     args = ap.parse_args(argv)
