@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -171,6 +172,7 @@ export function AdvancedCard({ status, onStatus }: { status: Status; onStatus: (
               <FieldDescription>
                 Every picture upload is a flash write and the flash endurance is unknown, so keep the daily cap modest.
               </FieldDescription>
+              {status.wear && <WearPanel wear={status.wear} />}
             </FieldGroup>
           </TabsContent>
 
@@ -223,5 +225,30 @@ export function AdvancedCard({ status, onStatus }: { status: Status; onStatus: (
         </CardFooter>
       )}
     </Card>
+  )
+}
+
+/** Everything written to flash so far, against the figure a typical chip is rated for. */
+function WearPanel({ wear }: { wear: NonNullable<Status["wear"]> }) {
+  const date = new Date(`${wear.since}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+  const mb = (wear.kb / 1024).toLocaleString("en-US", { maximumFractionDigits: 1 })
+  const tone = wear.share >= 50 ? "destructive" : wear.share >= 10 ? "warning" : "ok"
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm font-medium">Written to flash since {date}</span>
+        <span className="font-mono text-sm tabular-nums">{wear.share.toLocaleString("en-US")}%</span>
+      </div>
+      <Progress value={Math.min(100, wear.share)} aria-label="Flash writes against the rated figure" />
+      <p className="text-xs text-muted-foreground">
+        {wear.pictures.toLocaleString("en-US")} pictures and {wear.gif_frames.toLocaleString("en-US")} GIF frames, {mb} MB, plus{" "}
+        {wear.deletes.toLocaleString("en-US")} deletes. The keyboard's flash chip is unknown; ordinary chips of this kind are rated for at least{" "}
+        {wear.rated.toLocaleString("en-US")} rewrites of the same spot. The share above assumes every write hit the same spot, the worst case; the
+        keyboard most likely spreads pictures over its slots.
+        {tone === "warning" && " That is past a tenth of the rated figure: consider a lower daily cap."}
+        {tone === "destructive" && " That is past half of the rated figure: lower the daily cap or pause the daemon."}
+        {wear.not_counted && ` Not counted: ${wear.not_counted}.`}
+      </p>
+    </div>
   )
 }

@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
-from . import cards, daemon, providers, sources, themes
+from . import cards, daemon, providers, sources, themes, wear
 from .device import Device
 from .protocol import GIF_MAX_FRAMES, tx_gif
 from .themes import THEMES, Spec
@@ -109,6 +109,8 @@ def _demo_status() -> dict:
         "running": True, "theme": "A", "themes": [{"key": k, "name": n} for k, n, _ in THEMES],
         "rotation": cfg["rotation"], "rotate_seconds": cfg.get("rotate_seconds", 30),
         "refresh_minutes": cfg.get("refresh_minutes", 60), "uploads": {"today": 37, "cap": 200},
+        "wear": {"since": "2026-11-01", "pictures": 1840, "gif_frames": 40, "deletes": 310, "kb": 56400,
+                 "writes": 1880, "rated": wear.RATED, "share": 1.88},
         "deck": {"slots": slots, "showing": "media"}, "whatsapp_sender": "Widya",
         "cards": [{"id": cid, "name": name, "group": group, "in_rotation": cid in cfg["rotation"], "background": None}
                   for cid, (name, group) in CARDS.items()],
@@ -298,6 +300,7 @@ def status() -> dict:
         "rotate_seconds": cfg.get("rotate_seconds", 30),
         "refresh_minutes": cfg.get("refresh_minutes", 60),
         "uploads": _uploads(cfg),
+        "wear": wear.summary(),
         "deck": _deck(),
         "whatsapp_sender": providers.plain((cfg.get("whatsapp") or {}).get("sender", "")),
         "cards": [

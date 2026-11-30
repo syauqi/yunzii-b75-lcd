@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 from collections import Counter
 
+from . import wear
 from .protocol import PID, REPORT_ID, REPORT_LEN, USAGE, USAGE_PAGE, VID, Step, check_op
 
 ACK_BUSY = 0x0F  # AL80: byte 6 of the echo when the display module is busy
@@ -119,3 +120,5 @@ class Device:
             self._xfer(step)
             if step.settle:
                 time.sleep(step.settle)
+        if self.armed:
+            wear.record(steps)  # count what reached the keyboard's flash

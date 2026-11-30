@@ -35,6 +35,21 @@ export type GifJob = { state: "idle" | "running" | "done" | "error"; done: numbe
 
 export type GifInfo = { frames: number; source_frames: number; fps: number; seconds: number; flash_kb: number }
 
+/** Everything written to the keyboard's flash since `since`, from state/wear.json. */
+export type Wear = {
+  since: string
+  pictures: number
+  gif_frames: number
+  deletes: number
+  kb: number
+  writes: number
+  /** Typical SPI NOR erases per sector; the chip on the keyboard is unknown. */
+  rated: number
+  /** writes as a share of rated, in percent, as if every write hit the same sectors. */
+  share: number
+  not_counted?: string
+}
+
 export type Status = {
   running: boolean
   theme: string
@@ -43,6 +58,7 @@ export type Status = {
   rotate_seconds: number
   refresh_minutes: number
   uploads: { today: number; cap: number }
+  wear?: Wear
   deck: { slots: string[]; showing: string | null }
   whatsapp_sender: string
   cards: Card[]

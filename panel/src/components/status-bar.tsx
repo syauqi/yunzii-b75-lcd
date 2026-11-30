@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { api, type Status } from "@/lib/api"
 
+const since = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+
 export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: Status) => void }) {
   const { today, cap } = status.uploads
   const sending = status.gif.state === "running"
@@ -59,6 +61,11 @@ export function StatusBar({ status, onStatus }: { status: Status; onStatus: (s: 
           </span>
         </div>
         <Progress value={Math.min(100, (today / cap) * 100)} aria-label="Uploads used today" />
+        {status.wear && (
+          <span className={status.wear.share >= 10 ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+            {status.wear.writes.toLocaleString("en-US")} written since {since(status.wear.since)}
+          </span>
+        )}
       </div>
 
       <div className="ml-auto flex gap-2">
